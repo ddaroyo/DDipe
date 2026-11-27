@@ -1,0 +1,9 @@
+services:
+  ddipe:
+    build: .
+    container_name: ddipe-webapp
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./data:/app/data

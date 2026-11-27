@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>DDipe - 가볍고 빠른 스트리밍 웹앱</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="DDipe">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#cd201f">
+
+  <!-- iPad 1st Gen (iOS 5.1.1), Retina iPad, Modern iOS/iPadOS & Android Icons -->
+  <link rel="apple-touch-icon-precomposed" sizes="72x72" href="/apple-touch-icon-72x72.png">
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="/apple-touch-icon-144x144.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="manifest" href="/manifest.json">
+
+  <style>
+    /* =====================================================================
+       DDipe Universal Stylesheet
+       Engineered for WebKit 534.46 (iPad 1st Gen iOS 5.1.1) through
+       Modern iOS/iPadOS 18+ Safari and Android Chrome.
+       Zero CSS variable dependencies, zero flex-gap dependencies.
+       ===================================================================== */
+    * {
+      -webkit-box-sizing: border-box;
+      -moz-box-sizing: border-box;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Themes modeled on NewPipe v0.29.3 colors.xml */
+    body.theme-dark {
+      background-color: #141414;
+      color: #f2f2f2;
+    }
+    body.theme-black {
+      background-color: #000000;
+      color: #f5f5f5;
+    }
+    body.theme-light {
+      background-color: #f3f4f6;
+      color: #18181b;
+    }
+
+    .clearfix:after {
+      content: "";
+      display: table;
+      clear: both;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* Header Bar */
+    .topbar {
+      width: 100%;
+      background-color: #1f1f1f;
+      border-bottom: 1px solid #2e2e2e;
+      padding: 8px 12px;
+      position: relative;
+      z-index: 50;
+    }
+    body.theme-black .topbar {
+      background-color: #080808;
+      border-bottom-color: #222222;
+    }
+    body.theme-light .topbar {
+      background-color: #cd201f;
+      border-bottom-color: #b01b1a;
+      color: #ffffff;
+    }
+
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .brand-box {
+      float: left;
+      height: 38px;
+      line-height: 38px;
+      margin-right: 12px;
+      cursor: pointer;
+    }
+    .brand-logo {
+      display: inline-block;
+      vertical-align: middle;
+      width: 32px;
+      height: 32px;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      background-color: #e53935;
+      text-align: center;
+      line-height: 32px;
+      margin-right: 7px;
+    }
+    body.theme-light .brand-logo {
+      background-color: #ffffff;
+    }
+    .brand-logo svg {
+      vertical-align: middle;
+    }
+    .brand-name {
+      display: inline-block;
+      vertical-align: middle;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+    .brand-tag {
+      display: inline-block;
+      vertical-align: middle;
+      font-size: 10px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      -webkit-border-radius: 4px;
+      border-radius: 4px;
+      background-color: #e53935;
+      color: #ffffff;
+      font-weight: bold;
+    }
+    body.theme-light .brand-tag {
+      background-color: rgba(0, 0, 0, 0.25);
+    }
+
+    .top-actions {
+      float: right;
+      height: 38px;
+      line-height: 38px;
+      margin-left: 8px;
+    }
+    .icon-btn {
+      display: inline-block;
+      vertical-align: middle;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 9px;
+      border: 1px solid #383838;
+      background-color: #2a2a2a;
+      color: #e5e5e5;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 34px;
+      text-align: center;
+      margin-left: 4px;
+    }
+    body.theme-black .icon-btn {
+      background-color: #141414;
+      border-color: #2c2c2c;
+    }
+    body.theme-light .icon-btn {
+      background-color: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+
+    /* Search Form */
+    .search-area {
+      overflow: hidden;
+      position: relative;
+    }
+    .search-form {
+      position: relative;
+      width: 100%;
+    }
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 6px 78px 6px 12px;
+      border: 1px solid #3a3a3a;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      background-color: #121212;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    body.theme-light .search-input {
+      background-color: #ffffff;
+      color: #111111;
+      border-color: #ffffff;
+    }
+    .search-input:focus {
+      border-color: #e53935;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 46px;
+      top: 5px;
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: #999999;
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 28px;
+    }
+    .search-submit-btn {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 40px;
+      height: 30px;
+      border: none;
+      -webkit-border-radius: 6px;
+      border-radius: 6px;
+      background-color: #e53935;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Autocomplete Dropdown */
+    .suggest-box {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 50px;
+      max-width: 720px;
+      margin: 0 auto;
+      background-color: #242424;
+      border: 1px solid #3d3d3d;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      z-index: 99;
+      overflow: hidden;
+    }
+    body.theme-light .suggest-box {
+      background-color: #ffffff;
+      border-color: #d4d4d8;
+      color: #18181b;
+    }
+    .suggest-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid #333333;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    body.theme-light .suggest-item {
+      border-bottom-color: #eeeeee;
+    }
+    .suggest-item:hover, .suggest-item:active {
+      background-color: #333333;
+    }
+    body.theme-light .suggest-item:hover {
+      background-color: #f3f4f6;
+    }
+
+    /* Main Layout Container */
+    .app-main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding-bottom: 64px;
+    }
+
+    .col-player {
+      width: 100%;
+    }
+    .col-browser {
+      width: 100%;
+    }
+
+    /* Tablet (iPad 1st Gen Portrait 768px & Landscape 1024px) & Desktop 2-Column Layout */
+    @media (min-width: 768px) {
+      .app-main {
+        padding: 12px;
+      }
+      .col-player {
+        float: left;
+        width: 57%;
+        padding-right: 12px;
+      }
+      .col-browser {
+        float: left;
+        width: 43%;
+      }
+    }
+
+    /* Video / Audio Stage */
+    .player-card {
+      background-color: #1e1e1e;
+      border: 1px solid #2c2c2c;
+      overflow: hidden;
+    }
+    body.theme-black .player-card {
+      background-color: #0a0a0a;
+      border-color: #1f1f1f;
+    }
+    body.theme-light .player-card {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+    }
+    @media (min-width: 768px) {
+      .player-card {
+        -webkit-border-radius: 10px;
+        border-radius: 10px;
+      }
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      background-color: #000000;
+      overflow: hidden;
+    }
+    .video-stage video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+    }
+
+    /* Idle Welcome Screen inside Stage */
+    .stage-placeholder {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #0e0e0e;
+      color: #bbbbbb;
+      text-align: center;
+      padding: 16% 20px 0 20px;
+    }
+    .stage-placeholder-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .stage-placeholder-sub {
+      font-size: 12px;
+      color: #888888;
+    }
+
+    /* Audio-Only Background Player Stage (NewPipe Signature Feature) */
+    .audio-stage {
+      background-color: #161616;
+      padding: 18px 16px;
+      text-align: center;
+      border-bottom: 1px solid #2b2b2b;
+    }
+    .audio-thumb {
+      width: 180px;
+      height: 102px;
+      object-fit: cover;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      border: 1px solid #333333;
+      margin-bottom: 10px;
+    }
+    .audio-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      -webkit-border-radius: 12px;
+      border-radius: 12px;
+      background-color: #e53935;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    .audio-stage audio {
+      width: 100%;
+      max-width: 480px;
+      margin-top: 6px;
+    }
+
+    /* Loading Overlay */
+    .stage-loading {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.78);
+      color: #ffffff;
+      text-align: center;
+      padding-top: 22%;
+      z-index: 15;
+    }
+    .loading-pill {
+      display: inline-block;
+      padding: 8px 16px;
+      background-color: #222222;
+      border: 1px solid #444444;
+      -webkit-border-radius: 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    /* Quality & Stream Mode Bar */
+    .stream-bar {
+      padding: 8px 12px;
+      background-color: #181818;
+      border-bottom: 1px solid #2a2a2a;
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.theme-light .stream-bar {
+      background-color: #f8fafc;
+      border-bottom-color: #e2e8f0;
+    }
+    .pill-btn {
+      display: inline-block;
+      vertical-align: middle;
+      padding: 6px 11px;
+      margin-right: 5px;
+      margin-bottom: 2px;
+      -webkit-border-radius: 6px;
+      border-radius: 6px;
+      border: 1px solid #363636;
+      background-color: #262626;
+      color: #dddddd;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    body.theme-light .pill-btn {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+    .pill-btn.active {
+      background-color: #e53935;
+      border-color: #e53935;
+      color: #ffffff;
+    }
+    .pill-btn.accent-audio.active {
+      background-color: #0d9488;
+      border-color: #0d9488;
+      color: #ffffff;
+    }
+
+    /* Video Meta & Actions */
+    .video-meta-box {
+      padding: 12px 14px;
+    }
+    .video-title {
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1.35;
+      margin-bottom: 6px;
+    }
+    .video-stats {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+    body.theme-light .video-stats {
+      color: #64748b;
+    }
+
+    /* Channel Row */
+    .channel-bar {
+      padding: 10px 0;
+      border-top: 1px solid #2b2b2b;
+      border-bottom: 1px solid #2b2b2b;
+      margin-bottom: 10px;
+    }
+    body.theme-light .channel-bar {
+      border-color: #e2e8f0;
+    }
+    .channel-left {
+      float: left;
+      cursor: pointer;
+      max-width: 68%;
+    }
+    .channel-avatar {
+      float: left;
+      width: 38px;
+      height: 38px;
+      -webkit-border-radius: 19px;
+      border-radius: 19px;
+      background-color: #333333;
+      margin-right: 10px;
+      object-fit: cover;
+    }
+    .channel-name {
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 20px;
+    }
+    .channel-subs {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .sub-btn {
+      float: right;
+      height: 36px;
+      padding: 0 14px;
+      border: none;
+      -webkit-border-radius: 18px;
+      border-radius: 18px;
+      background-color: #e53935;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .sub-btn.subscribed {
+      background-color: #3a3a3a;
+      color: #d4d4d4;
+    }
+    body.theme-light .sub-btn.subscribed {
+      background-color: #e2e8f0;
+      color: #334155;
+    }
+
+    /* Action Toolbar */
+    .action-row {
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Sub-panels under Player: Related / Description / Chapters / Comments */
+    .detail-tabs {
+      border-top: 1px solid #2b2b2b;
+      background-color: #181818;
+      padding: 0 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    body.theme-light .detail-tabs {
+      background-color: #f8fafc;
+      border-top-color: #e2e8f0;
+    }
+    .dtab-btn {
+      display: inline-block;
+      padding: 10px 12px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .dtab-btn.active {
+      color: #e53935;
+      border-bottom-color: #e53935;
+    }
+    .detail-body {
+      padding: 12px 14px;
+      max-height: 440px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .desc-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d4d4d8;
+    }
+    body.theme-light .desc-text {
+      color: #334155;
+    }
+
+    /* Browser Panel (Right Column / Main List) */
+    .browser-card {
+      background-color: #1e1e1e;
+      border: 1px solid #2c2c2c;
+      overflow: hidden;
+    }
+    body.theme-black .browser-card {
+      background-color: #080808;
+      border-color: #1f1f1f;
+    }
+    body.theme-light .browser-card {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
+    }
+    @media (min-width: 768px) {
+      .browser-card {
+        -webkit-border-radius: 10px;
+        border-radius: 10px;
+      }
+    }
+
+    /* Top Navigation Tabs inside Browser Card (Desktop/Tablet) */
+    .nav-tabs {
+      width: 100%;
+      background-color: #181818;
+      border-bottom: 1px solid #2c2c2c;
+      overflow: hidden;
+    }
+    body.theme-black .nav-tabs {
+      background-color: #050505;
+    }
+    body.theme-light .nav-tabs {
+      background-color: #f8fafc;
+      border-bottom-color: #e2e8f0;
+    }
+    .nav-tab-btn {
+      float: left;
+      width: 20%;
+      height: 42px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+    }
+    body.theme-light .nav-tab-btn {
+      color: #475569;
+    }
+    .nav-tab-btn.active {
+      color: #e53935;
+      border-bottom-color: #e53935;
+      background-color: rgba(229, 57, 53, 0.08);
+    }
+
+    /* Sub-category Filter Strip */
+    .sub-strip {
+      padding: 8px 10px;
+      border-bottom: 1px solid #2a2a2a;
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.theme-light .sub-strip {
+      border-bottom-color: #e2e8f0;
+    }
+
+    /* Banner inside list (e.g., Channel Header, Subscription Tools, History Tools) */
+    .list-banner {
+      padding: 10px 12px;
+      background-color: #252525;
+      border-bottom: 1px solid #333333;
+    }
+    body.theme-light .list-banner {
+      background-color: #f1f5f9;
+      border-bottom-color: #cbd5e1;
+    }
+
+    /* Video / Item List */
+    .items-scroll {
+      padding: 8px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    @media (min-width: 768px) {
+      .items-scroll {
+        max-height: 680px;
+      }
+    }
+
+    .v-item {
+      padding: 8px;
+      margin-bottom: 6px;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .v-item:hover, .v-item:active {
+      background-color: #292929;
+    }
+    body.theme-light .v-item:hover {
+      background-color: #f1f5f9;
+    }
+    .v-item.playing {
+      background-color: rgba(229, 57, 53, 0.14);
+      border-color: rgba(229, 57, 53, 0.45);
+    }
+
+    .v-thumb-wrap {
+      float: left;
+      position: relative;
+      width: 136px;
+      height: 76px;
+      background-color: #111111;
+      -webkit-border-radius: 6px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-right: 10px;
+    }
+    .v-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .v-dur {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 1px 5px;
+      background-color: rgba(0, 0, 0, 0.85);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: bold;
+      -webkit-border-radius: 4px;
+      border-radius: 4px;
+    }
+    .v-dur.live {
+      background-color: #e53935;
+    }
+
+    .v-info {
+      overflow: hidden;
+    }
+    .v-title {
+      font-size: 13px;
+      font-weight: bold;
+      line-height: 1.35;
+      max-height: 36px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .v-sub {
+      font-size: 11px;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.theme-light .v-sub {
+      color: #64748b;
+    }
+
+    /* Channel Card Item */
+    .ch-card-avatar {
+      float: left;
+      width: 52px;
+      height: 52px;
+      -webkit-border-radius: 26px;
+      border-radius: 26px;
+      background-color: #333333;
+      margin-right: 12px;
+      object-fit: cover;
+    }
+
+    /* Comments & Chapters */
+    .comment-row {
+      padding: 9px 0;
+      border-bottom: 1px solid #2a2a2a;
+      overflow: hidden;
+    }
+    body.theme-light .comment-row {
+      border-bottom-color: #e2e8f0;
+    }
+    .comment-author {
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 3px;
+    }
+    .comment-time {
+      font-weight: normal;
+      color: #888888;
+      margin-left: 6px;
+    }
+    .comment-body {
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .chapter-row {
+      padding: 8px 10px;
+      margin-bottom: 5px;
+      background-color: #252525;
+      -webkit-border-radius: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    body.theme-light .chapter-row {
+      background-color: #f1f5f9;
+    }
+    .chapter-time {
+      display: inline-block;
+      padding: 2px 6px;
+      background-color: rgba(229, 57, 53, 0.2);
+      color: #f87171;
+      font-size: 11px;
+      font-weight: bold;
+      -webkit-border-radius: 4px;
+      border-radius: 4px;
+      margin-right: 8px;
+    }
+
+    .empty-msg {
+      padding: 36px 16px;
+      text-align: center;
+      color: #888888;
+      font-size: 13px;
+    }
+
+    .load-more-btn {
+      display: block;
+      width: 100%;
+      padding: 11px;
+      margin-top: 8px;
+      border: 1px solid #3a3a3a;
+      -webkit-border-radius: 8px;
+      border-radius: 8px;
+      background-color: #262626;
+      color: #f2f2f2;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+    }
+    body.theme-light .load-more-btn {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+      color: #1e293b;
+    }
+
+    /* Mobile Bottom Tab Bar (< 768px) */
+    .mobile-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52px;
+      background-color: #1b1b1b;
+      border-top: 1px solid #2e2e2e;
+      z-index: 60;
+    }
+    body.theme-black .mobile-bottom-nav {
+      background-color: #050505;
+    }
+    body.theme-light .mobile-bottom-nav {
+      background-color: #ffffff;
+      border-top-color: #cbd5e1;
+    }
+    .mnav-btn {
+      float: left;
+      width: 20%;
+      height: 52px;
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      padding-top: 4px;
+    }
+    .mnav-btn.active {
+      color: #e53935;
+    }
+    @media (min-width: 768px) {
+      .mobile-bottom-nav {
+        display: none;
+      }
+    }
+    @media (max-width: 767px) {
+      .nav-tabs {
+        display: none;
+      }
+      .brand-tag {
+        display: none;
+      }
+    }
+
+    /* Modal Dialog (Settings & Subscription Import/Export) */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.75);
+      z-index: 120;
+      padding: 24px 12px;
+      overflow-y: auto;
+    }
+    .modal-panel {
+      max-width: 460px;
+      margin: 20px auto;
+      background-color: #222222;
+      border: 1px solid #3b3b3b;
+      -webkit-border-radius: 12px;
+      border-radius: 12px;
+      padding: 16px;
+      color: #f2f2f2;
+    }
+    body.theme-light .modal-panel {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #18181b;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #363636;
+    }
+    .setting-row {
+      padding: 10px 0;
+      border-bottom: 1px solid #2e2e2e;
+    }
+    body.theme-light .setting-row {
+      border-bottom-color: #e2e8f0;
+    }
+    .setting-label {
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .setting-desc {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+
+    /* Toast Notification */
+    .toast-msg {
+      position: fixed;
+      left: 50%;
+      bottom: 68px;
+      width: 260px;
+      margin-left: -130px;
+      padding: 9px 14px;
+      background-color: rgba(20, 20, 20, 0.94);
+      border: 1px solid #444444;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      -webkit-border-radius: 20px;
+      border-radius: 20px;
+      z-index: 200;
+    }
+  </style>
+</head>
+<body class="theme-dark">
+
+  <!-- Top Header & Search Bar -->
+  <div class="topbar">
+    <div class="topbar-inner clearfix">
+      <div class="brand-box" onclick="switchTab('kiosk')">
+        <span class="brand-logo">
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <rect x="4" y="4" width="3.5" height="16" fill="#ffffff"></rect>
+            <polygon points="9.5,4 20.5,12 9.5,20" fill="#ffffff"></polygon>
+          </svg>
+        </span>
+        <span class="brand-name">DDipe</span>
+        <span id="deviceModeBadge" class="brand-tag">WEB</span>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="icon-btn" onclick="cycleTheme()" title="테마 변경" id="themeBtn">다크</button>
+        <button type="button" class="icon-btn" onclick="openSettingsModal()" title="설정">설정</button>
+      </div>
+
+      <div class="search-area">
+        <form class="search-form" onsubmit="submitSearch(event)">
+          <input type="text" id="searchInput" class="search-input" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="유튜브 검색 또는 URL 붙여넣기...">
+          <button type="button" id="clearSearchBtn" class="search-clear-btn hidden" onclick="clearSearchInput()">×</button>
+          <button type="submit" class="search-submit-btn">검색</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Search Suggestions Dropdown -->
+    <div id="suggestBox" class="suggest-box hidden"></div>
+  </div>
+
+  <!-- Main Content (2-Column on iPad/Desktop, Stacked on Mobile) -->
+  <div class="app-main clearfix">
+
+    <!-- Left Column: Video / Audio Player + Metadata + Related/Comments -->
+    <div class="col-player">
+      <div class="player-card">
+
+        <!-- Video Stage -->
+        <div id="videoStage" class="video-stage">
+          <video id="videoPlayer" playsinline webkit-playsinline x-webkit-airplay="allow" controls preload="metadata"></video>
+
+          <div id="stagePlaceholder" class="stage-placeholder">
+            <div class="stage-placeholder-title">DDipe 스트리밍 준비 완료</div>
+            <div class="stage-placeholder-sub">오른쪽 목록에서 영상을 선택하거나 검색어를 입력하세요.<br>광고 없이 배경 오디오 재생 및 구형 iPad 1세대까지 지원합니다.</div>
+          </div>
+
+          <div id="stageLoading" class="stage-loading hidden">
+            <span id="stageLoadingText" class="loading-pill">스트림 불러오는 중...</span>
+          </div>
+        </div>
+
+        <!-- Audio-Only Background Stage -->
+        <div id="audioStage" class="audio-stage hidden">
+          <div><span class="audio-badge">배경 오디오 전용 모드 (데이터 절약 · 화면 잠금 재생)</span></div>
+          <div><img id="audioThumb" class="audio-thumb" src="/icon-192.png" alt="앨범 아트"></div>
+          <audio id="audioPlayer" controls preload="metadata"></audio>
+        </div>
+
+        <!-- Quality & Mode Selector Bar -->
+        <div id="streamBar" class="stream-bar hidden">
+          <!-- Populated dynamically with Auto HD / 1080p / 720p / 480p / 360p MP4 (iPad1) / Audio M4A -->
+        </div>
+
+        <!-- Video Metadata & Controls -->
+        <div id="videoMetaBox" class="video-meta-box hidden">
+          <div id="currTitle" class="video-title">영상을 선택하세요</div>
+          <div id="currStats" class="video-stats"></div>
+
+          <div class="channel-bar clearfix">
+            <div class="channel-left clearfix" onclick="openCurrentChannel()">
+              <img id="currAvatar" class="channel-avatar" src="/icon-192.png" alt="채널">
+              <div style="overflow:hidden;">
+                <div id="currUploader" class="channel-name">-</div>
+                <div id="currSubs" class="channel-subs">채널 보기</div>
+              </div>
+            </div>
+            <button type="button" id="currSubBtn" class="sub-btn" onclick="toggleCurrentSubscription()">+ 구독</button>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="bookmarkBtn" class="pill-btn" onclick="toggleCurrentBookmark()">☆ 북마크</button>
+            <button type="button" id="autoNextBtn" class="pill-btn active" onclick="toggleAutoNext()">연속재생: 켜짐</button>
+            <button type="button" id="speedBtn" class="pill-btn" onclick="cycleSpeed()">속도 1.0x</button>
+            <button type="button" id="fullscreenBtn" class="pill-btn" onclick="enterNativeFullscreen()">전체화면</button>
+            <button type="button" id="pipBtn" class="pill-btn hidden" onclick="togglePiP()">PiP 팝업</button>
+            <a id="dlVideoBtn" class="pill-btn hidden" href="#" target="_blank">MP4 저장</a>
+            <a id="dlAudioBtn" class="pill-btn hidden" href="#" target="_blank">M4A 저장</a>
+          </div>
+        </div>
+
+        <!-- Detail Sub-tabs: Related / Description / Chapters / Comments -->
+        <div id="detailTabs" class="detail-tabs hidden">
+          <button type="button" id="dtab-related" class="dtab-btn active" onclick="switchDetailTab('related')">관련 영상</button>
+          <button type="button" id="dtab-desc" class="dtab-btn" onclick="switchDetailTab('desc')">설명</button>
+          <button type="button" id="dtab-chapters" class="dtab-btn hidden" onclick="switchDetailTab('chapters')">챕터</button>
+          <button type="button" id="dtab-comments" class="dtab-btn" onclick="switchDetailTab('comments')">댓글</button>
+        </div>
+        <div id="detailBody" class="detail-body hidden"></div>
+      </div>
+    </div>
+
+    <!-- Right Column: NewPipe 5-Tab Content Browser -->
+    <div class="col-browser">
+      <div class="browser-card">
+
+        <!-- Desktop/Tablet 5-Tab Bar -->
+        <div class="nav-tabs clearfix">
+          <button type="button" id="tab-kiosk" class="nav-tab-btn active" onclick="switchTab('kiosk')">인기</button>
+          <button type="button" id="tab-feed" class="nav-tab-btn" onclick="switchTab('feed')">새 소식</button>
+          <button type="button" id="tab-subs" class="nav-tab-btn" onclick="switchTab('subs')">구독</button>
+          <button type="button" id="tab-bookmarks" class="nav-tab-btn" onclick="switchTab('bookmarks')">북마크</button>
+          <button type="button" id="tab-history" class="nav-tab-btn" onclick="switchTab('history')">기록</button>
+        </div>
+
+        <!-- Contextual Sub-Strip (Kiosk Categories / Search Filters / Local Actions) -->
+        <div id="subStrip" class="sub-strip"></div>
+
+        <!-- Optional Context Banner (Channel Info / Subscription Export) -->
+        <div id="listBanner" class="list-banner hidden"></div>
+
+        <!-- Scrollable Item List -->
+        <div id="itemsList" class="items-scroll">
+          <div class="empty-msg">목록을 불러오는 중입니다...</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Mobile Bottom Navigation (< 768px) -->
+  <div class="mobile-bottom-nav clearfix">
+    <button type="button" id="mtab-kiosk" class="mnav-btn active" onclick="switchTab('kiosk')">인기</button>
+    <button type="button" id="mtab-feed" class="mnav-btn" onclick="switchTab('feed')">새 소식</button>
+    <button type="button" id="mtab-subs" class="mnav-btn" onclick="switchTab('subs')">구독</button>
+    <button type="button" id="mtab-bookmarks" class="mnav-btn" onclick="switchTab('bookmarks')">북마크</button>
+    <button type="button" id="mtab-history" class="mnav-btn" onclick="switchTab('history')">기록</button>
+  </div>
+
+  <!-- Settings & NewPipe Import/Export Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-panel">
+      <div class="modal-title">DDipe 설정 (NewPipe v0.29.3 엔진)</div>
+
+      <div class="setting-row">
+        <div class="setting-label">기본 재생 모드</div>
+        <div class="setting-desc">구형 기기(iPad 1세대 / iOS 5~9)는 '360p MP4 호환' 모드가 자동 적용되어 끊김 없이 재생됩니다.</div>
+        <div>
+          <button type="button" id="pref-auto" class="pill-btn" onclick="setPreferredMode('auto')">자동 HD (HLS)</button>
+          <button type="button" id="pref-mp4" class="pill-btn" onclick="setPreferredMode('mp4')">360p MP4 (구형iPad 호환)</button>
+          <button type="button" id="pref-audio" class="pill-btn" onclick="setPreferredMode('audio')">오디오 전용</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">화면 테마</div>
+        <div>
+          <button type="button" class="pill-btn" onclick="applyTheme('dark')">다크</button>
+          <button type="button" class="pill-btn" onclick="applyTheme('black')">OLED 블랙</button>
+          <button type="button" class="pill-btn" onclick="applyTheme('light')">라이트</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">NewPipe 구독 목록 백업 / 가져오기</div>
+        <div class="setting-desc">안드로이드 NewPipe 앱에서 내보낸 subscriptions.json 파일과 100% 호환됩니다.</div>
+        <div>
+          <a href="/api/subscriptions/export" target="_blank" class="pill-btn">구독 JSON 내보내기</a>
+          <button type="button" class="pill-btn" onclick="triggerImportFile()">구독 JSON 가져오기</button>
+          <input type="file" id="importFileInput" class="hidden" accept=".json,application/json" onchange="handleImportFile(this)">
+        </div>
+      </div>
+
+      <div style="text-align:right; padding-top:12px;">
+        <button type="button" class="pill-btn active" onclick="closeSettingsModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastEl" class="toast-msg hidden"></div>
+
+  <script>
+    /* =====================================================================
+       DDipe Universal Frontend Controller (100% Strict ES3/ES5 JavaScript)
+       Verified safe for iPad 1st Generation (iOS 5.1.1 Safari / WebKit 534.46),
+       modern iOS / iPadOS Safari, Android Chrome, and Desktop browsers.
+       ===================================================================== */
+
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var iosMajor = 0;
+    var iosMatch = ua.match(/OS (\d+)_/);
+    if (iosMatch && iosMatch[1]) {
+      iosMajor = parseInt(iosMatch[1], 10);
+    }
+    // iPad 1st Gen runs iOS 5.1.1; iOS 3~9 lacks HLS v4 alternate audio groups or modern MSE
+    var isLegacyDevice = (isIOS && iosMajor > 0 && iosMajor <= 9);
+
+    var state = {
+      tab: 'kiosk',           // kiosk | feed | subs | bookmarks | history | search | channel | playlist
+      kioskType: 'popular',
+      searchQuery: '',
+      searchFilter: 'all',
+      nextPage: '',
+      currentChannelView: null,
+      items: [],
+      queue: [],
+      currentVideo: null,
+      detailTab: 'related',
+      commentsLoaded: false,
+      commentsList: [],
+      commentsNext: '',
+      playMode: isLegacyDevice ? 'mp4' : 'auto', // auto | 1080 | 720 | 480 | 360 | 240 | mp4 | audio
+      preferredMode: isLegacyDevice ? 'mp4' : 'auto',
+      autoNext: true,
+      speedIndex: 2,
+      speeds: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
+      theme: 'dark',
+      hlsInstance: null
+    };
+
+    var videoEl = document.getElementById('videoPlayer');
+    var audioEl = document.getElementById('audioPlayer');
+    var suggestTimer = null;
+    var toastTimer = null;
+
+    /* Safe Storage Helpers (iOS 5 Private Mode Safe) */
+    function storeGet(key, fallback) {
+      try {
+        var v = window.localStorage.getItem('ddipe_' + key);
+        return (v !== null && v !== undefined) ? v : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function storeSet(key, val) {
+      try {
+        window.localStorage.setItem('ddipe_' + key, String(val));
+      } catch (e) {}
+    }
+
+    /* Safe DOM & HTML Helpers */
+    function getEl(id) {
+      return document.getElementById(id);
+    }
+
+    function escHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showEl(id, visible) {
+      var el = typeof id === 'string' ? getEl(id) : id;
+      if (!el) return;
+      var cls = el.className.replace(/\bhidden\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      el.className = visible ? cls : (cls ? cls + ' hidden' : 'hidden');
+    }
+
+    function showToast(msg) {
+      var t = getEl('toastEl');
+      t.innerHTML = escHtml(msg);
+      showEl(t, true);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        showEl(t, false);
+      }, 2400);
+    }
+
+    /* XHR JSON Helpers */
+    function apiGet(url, onSuccess, onError) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              onSuccess(JSON.parse(xhr.responseText));
+            } catch (e) {
+              if (onError) onError('데이터 파싱 오류');
+            }
+          } else {
+            var errMsg = '요청 실패 (' + xhr.status + ')';
+            try {
+              var ed = JSON.parse(xhr.responseText);
+              if (ed && ed.error) errMsg = ed.error;
+            } catch (e2) {}
+            if (onError) onError(errMsg);
+          }
+        }
+      };
+      xhr.onerror = function() {
+        if (onError) onError('네트워크 연결 오류');
+      };
+      xhr.send(null);
+    }
+
+    function apiPost(url, payloadObj, onSuccess, onError) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      xhr.setRequestHeader('Content-Type', 'application/json; charset=UTF-8');
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              onSuccess(JSON.parse(xhr.responseText));
+            } catch (e) {
+              if (onError) onError('응답 오류');
+            }
+          } else {
+            if (onError) onError('요청 실패 (' + xhr.status + ')');
+          }
+        }
+      };
+      xhr.onerror = function() {
+        if (onError) onError('네트워크 오류');
+      };
+      xhr.send(JSON.stringify(payloadObj || {}));
+    }
+
+    /* Theme & Settings */
+    function applyTheme(themeName) {
+      state.theme = themeName;
+      document.body.className = 'theme-' + themeName;
+      storeSet('theme', themeName);
+      var labels = { dark: '다크', black: '블랙', light: '라이트' };
+      getEl('themeBtn').innerHTML = labels[themeName] || '다크';
+    }
+
+    function cycleTheme() {
+      var order = ['dark', 'black', 'light'];
+      var idx = 0;
+      for (var i = 0; i < order.length; i++) {
+        if (order[i] === state.theme) { idx = i; break; }
+      }
+      applyTheme(order[(idx + 1) % order.length]);
+    }
+
+    function setPreferredMode(mode) {
+      state.preferredMode = mode;
+      state.playMode = mode;
+      storeSet('pref_mode', mode);
+      updateSettingsButtons();
+      showToast('기본 재생 모드가 변경되었습니다.');
+      if (state.currentVideo) {
+        selectStreamMode(mode);
+      }
+    }
+
+    function updateSettingsButtons() {
+      var modes = ['auto', 'mp4', 'audio'];
+      for (var i = 0; i < modes.length; i++) {
+        var btn = getEl('pref-' + modes[i]);
+        if (btn) {
+          btn.className = 'pill-btn' + (state.preferredMode === modes[i] ? ' active' : '');
+        }
+      }
+    }
+
+    function openSettingsModal() {
+      updateSettingsButtons();
+      showEl('settingsModal', true);
+    }
+
+    function closeSettingsModal() {
+      showEl('settingsModal', false);
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e && e.target && e.target.id === 'settingsModal') {
+        closeSettingsModal();
+      }
+    }
+
+    /* Navigation & Tabs */
+    function updateTabHighlight(activeTab) {
+      var tabs = ['kiosk', 'feed', 'subs', 'bookmarks', 'history'];
+      for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        var dBtn = getEl('tab-' + t);
+        var mBtn = getEl('mtab-' + t);
+        if (dBtn) dBtn.className = 'nav-tab-btn' + (t === activeTab ? ' active' : '');
+        if (mBtn) mBtn.className = 'mnav-btn' + (t === activeTab ? ' active' : '');
+      }
+    }
+
+    function switchTab(tabName) {
+      state.tab = tabName;
+      state.nextPage = '';
+      updateTabHighlight(tabName);
+      showEl('listBanner', false);
+
+      if (tabName === 'kiosk') {
+        renderKioskStrip();
+        loadKiosk(state.kioskType);
+      } else if (tabName === 'feed') {
+        getEl('subStrip').innerHTML = '<button type="button" class="pill-btn active" onclick="loadFeed()">새로고침</button> <span style="font-size:12px;color:#888888;margin-left:6px;">구독한 채널의 최신 영상 피드</span>';
+        loadFeed();
+      } else if (tabName === 'subs') {
+        getEl('subStrip').innerHTML =
+          '<a href="/api/subscriptions/export" target="_blank" class="pill-btn">NewPipe 내보내기</a>' +
+          '<button type="button" class="pill-btn" onclick="openSettingsModal()">JSON 가져오기</button>';
+        loadSubscriptions();
+      } else if (tabName === 'bookmarks') {
+        getEl('subStrip').innerHTML =
+          '<button type="button" class="pill-btn active" onclick="playAllCurrentItems()">전체 연속재생</button>' +
+          '<button type="button" class="pill-btn" onclick="clearAllBookmarks()">전체 비우기</button>';
+        loadBookmarks();
+      } else if (tabName === 'history') {
+        getEl('subStrip').innerHTML =
+          '<button type="button" class="pill-btn" onclick="clearAllHistory()">기록 전체 삭제</button>';
+        loadHistory();
+      }
+    }
+
+    function renderKioskStrip() {
+      var cats = [
+        { id: 'popular', name: '인기 급상승' },
+        { id: 'music', name: '음악' },
+        { id: 'live', name: '실시간 라이브' },
+        { id: 'news', name: '뉴스/시사' },
+        { id: 'gaming', name: '게임' },
+        { id: 'podcasts', name: '팟캐스트' }
+      ];
+      var html = '';
+      for (var i = 0; i < cats.length; i++) {
+        var c = cats[i];
+        var cls = 'pill-btn' + (state.kioskType === c.id ? ' active' : '');
+        html += '<button type="button" class="' + cls + '" onclick="selectKiosk(\'' + c.id + '\')">' + c.name + '</button>';
+      }
+      getEl('subStrip').innerHTML = html;
+    }
+
+    function selectKiosk(ktype) {
+      state.kioskType = ktype;
+      renderKioskStrip();
+      loadKiosk(ktype);
+    }
+
+    function loadKiosk(ktype) {
+      getEl('itemsList').innerHTML = '<div class="empty-msg">인기 목록을 불러오는 중...</div>';
+      apiGet('/api/kiosk?type=' + encodeURIComponent(ktype), function(data) {
+        state.items = data.items || [];
+        state.queue = state.items;
+        renderItemsList(state.items, '');
+      }, function(err) {
+        getEl('itemsList').innerHTML = '<div class="empty-msg">목록 로드 실패: ' + escHtml(err) + '</div>';
+      });
+    }
+
+    function loadFeed() {
+      getEl('itemsList').innerHTML = '<div class="empty-msg">구독 피드를 업데이트하는 중...</div>';
+      apiGet('/api/feed', function(data) {
+        state.items = data.items || [];
+        state.queue = state.items;
+        if (data.subscriptionCount === 0) {
+          getEl('itemsList').innerHTML = '<div class="empty-msg">아직 구독한 채널이 없습니다.<br>영상 재생 화면이나 검색에서 [+ 구독]을 눌러보세요!</div>';
+          return;
+        }
+        renderItemsList(state.items, '');
+      }, function(err) {
+        getEl('itemsList').innerHTML = '<div class="empty-msg">피드 오류: ' + escHtml(err) + '</div>';
+      });
+    }
+
+    function loadSubscriptions() {
+      getEl('itemsList').innerHTML = '<div class="empty-msg">구독 채널을 불러오는 중...</div>';
+      apiGet('/api/subscriptions', function(data) {
+        var subs = data.subscriptions || [];
+        if (subs.length === 0) {
+          getEl('itemsList').innerHTML = '<div class="empty-msg">구독 중인 채널이 없습니다.</div>';
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < subs.length; i++) {
+          var s = subs[i];
+          var av = s.avatar || '/icon-192.png';
+          html += '<div class="v-item clearfix" onclick="openChannel(\'' + escHtml(s.channel_id) + '\')">' +
+            '<img class="ch-card-avatar" src="' + escHtml(av) + '" alt="">' +
+            '<div class="v-info" style="padding-top:6px;">' +
+              '<div class="v-title">' + escHtml(s.name) + '</div>' +
+              '<div class="v-sub">' + escHtml(s.subscriber_text || '채널 열기') + '</div>' +
+            '</div>' +
+          '</div>';
+        }
+        getEl('itemsList').innerHTML = html;
+      }, function(err) {
+        getEl('itemsList').innerHTML = '<div class="empty-msg">' + escHtml(err) + '</div>';
+      });
+    }
+
+    function loadBookmarks() {
+      getEl('itemsList').innerHTML = '<div class="empty-msg">북마크를 불러오는 중...</div>';
+      apiGet('/api/bookmarks', function(data) {
+        state.items = data.items || [];
+        state.queue = state.items;
+        if (state.items.length === 0) {
+          getEl('itemsList').innerHTML = '<div class="empty-msg">저장된 북마크 영상이 없습니다.<br>플레이어 아래 [☆ 북마크] 버튼으로 담아보세요.</div>';
+          return;
+        }
+        renderItemsList(state.items, '');
+      });
+    }
+
+    function loadHistory() {
+      getEl('itemsList').innerHTML = '<div class="empty-msg">시청 기록을 불러오는 중...</div>';
+      apiGet('/api/history', function(data) {
+        state.items = data.items || [];
+        state.queue = state.items;
+        var searches = data.searches || [];
+        if (searches.length > 0) {
+          var shtml = '<div style="font-size:11px;color:#888888;margin-bottom:6px;">최근 검색어</div><div>';
+          for (var i = 0; i < searches.length; i++) {
+            var q = searches[i];
+            shtml += '<button type="button" class="pill-btn" onclick="quickSearch(\'' + escHtml(q.replace(/'/g, "\\'")) + '\')">' + escHtml(q) + '</button>';
+          }
+          shtml += '</div>';
+          getEl('listBanner').innerHTML = shtml;
+          showEl('listBanner', true);
+        } else {
+          showEl('listBanner', false);
+        }
+        if (state.items.length === 0) {
+          getEl('itemsList').innerHTML = '<div class="empty-msg">시청 기록이 비어 있습니다.</div>';
+          return;
+        }
+        renderItemsList(state.items, '');
+      });
+    }
+
+    /* Search & Suggestions */
+    function renderSearchFilterStrip() {
+      var filters = [
+        { id: 'all', name: '전체' },
+        { id: 'videos', name: '동영상' },
+        { id: 'channels', name: '채널' },
+        { id: 'playlists', name: '재생목록' },
+        { id: 'live', name: '라이브' }
+      ];
+      var html = '';
+      for (var i = 0; i < filters.length; i++) {
+        var f = filters[i];
+        var cls = 'pill-btn' + (state.searchFilter === f.id ? ' active' : '');
+        html += '<button type="button" class="' + cls + '" onclick="changeSearchFilter(\'' + f.id + '\')">' + f.name + '</button>';
+      }
+      getEl('subStrip').innerHTML = html;
+    }
+
+    function changeSearchFilter(fid) {
+      state.searchFilter = fid;
+      renderSearchFilterStrip();
+      if (state.searchQuery) {
+        executeSearch(state.searchQuery, false);
+      }
+    }
+
+    function submitSearch(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      showEl('suggestBox', false);
+      var q = getEl('searchInput').value.replace(/^\s+|\s+$/g, '');
+      if (!q) return false;
+      getEl('searchInput').blur();
+      state.searchQuery = q;
+      state.tab = 'search';
+      updateTabHighlight('');
+      showEl('listBanner', false);
+      renderSearchFilterStrip();
+      executeSearch(q, false);
+      return false;
+    }
+
+    function quickSearch(q) {
+      getEl('searchInput').value = q;
+      showEl('clearSearchBtn', true);
+      state.searchQuery = q;
+      state.tab = 'search';
+      updateTabHighlight('');
+      showEl('listBanner', false);
+      renderSearchFilterStrip();
+      executeSearch(q, false);
+    }
+
+    function clearSearchInput() {
+      var inp = getEl('searchInput');
+      inp.value = '';
+      showEl('clearSearchBtn', false);
+      showEl('suggestBox', false);
+      inp.focus();
+    }
+
+    function executeSearch(q, append) {
+      if (!append) {
+        state.nextPage = '';
+        getEl('itemsList').innerHTML = '<div class="empty-msg">"' + escHtml(q) + '" 검색 중...</div>';
+      }
+      var url = '/api/search?q=' + encodeURIComponent(q) + '&filter=' + encodeURIComponent(state.searchFilter);
+      if (append && state.nextPage) {
+        url += '&page=' + encodeURIComponent(state.nextPage);
+      }
+      apiGet(url, function(data) {
+        if (data.directVideoId) {
+          playVideoById(data.directVideoId);
+          return;
+        }
+        var newItems = data.items || [];
+        state.nextPage = data.nextPage || '';
+        if (append) {
+          state.items = state.items.concat(newItems);
+        } else {
+          state.items = newItems;
+        }
+        state.queue = state.items;
+        renderItemsList(state.items, state.nextPage);
+      }, function(err) {
+        if (!append) {
+          getEl('itemsList').innerHTML = '<div class="empty-msg">검색 오류: ' + escHtml(err) + '</div>';
+        }
+      });
+    }
+
+    /* Channel & Playlist Views */
+    function openChannel(channelId) {
+      if (!channelId) return;
+      state.tab = 'channel';
+      state.nextPage = '';
+      updateTabHighlight('');
+      getEl('subStrip').innerHTML = '<button type="button" class="pill-btn" onclick="switchTab(\'subs\')">← 구독 목록</button>';
+      getEl('itemsList').innerHTML = '<div class="empty-msg">채널 정보를 불러오는 중...</div>';
+
+      apiGet('/api/channel?id=' + encodeURIComponent(channelId), function(data) {
+        state.currentChannelView = data;
+        state.items = data.items || [];
+        state.queue = state.items;
+        state.nextPage = data.nextPage || '';
+
+        var subCls = 'sub-btn' + (data.isSubscribed ? ' subscribed' : '');
+        var subTxt = data.isSubscribed ? '구독중' : '+ 구독';
+        var av = data.avatar || '/icon-192.png';
+        getEl('listBanner').innerHTML =
+          '<div class="clearfix">' +
+            '<img class="channel-avatar" src="' + escHtml(av) + '" alt="">' +
+            '<button type="button" id="bannerSubBtn" class="' + subCls + '" onclick="toggleBannerSubscription()">' + subTxt + '</button>' +
+            '<div style="overflow:hidden;">' +
+              '<div style="font-size:14px;font-weight:bold;">' + escHtml(data.name) + '</div>' +
+              '<div style="font-size:11px;color:#9ca3af;">' + escHtml(data.subscriberText || '') + '</div>' +
+            '</div>' +
+          '</div>';
+        showEl('listBanner', true);
+        renderItemsList(state.items, state.nextPage);
+      }, function(err) {
+        getEl('itemsList').innerHTML = '<div class="empty-msg">채널 로드 실패: ' + escHtml(err) + '</div>';
+      });
+    }
+
+    function openCurrentChannel() {
+      if (state.currentVideo && state.currentVideo.channelId) {
+        openChannel(state.currentVideo.channelId);
+      }
+    }
+
+    function openPlaylist(playlistId, title) {
+      if (!playlistId) return;
+      state.tab = 'playlist';
+      updateTabHighlight('');
+      getEl('subStrip').innerHTML = '<button type="button" class="pill-btn active" onclick="playAllCurrentItems()">전체 재생</button>';
+      getEl('listBanner').innerHTML = '<div style="font-weight:bold;font-size:13px;">재생목록: ' + escHtml(title || playlistId) + '</div>';
+      showEl('listBanner', true);
+      getEl('itemsList').innerHTML = '<div class="empty-msg">재생목록을 불러오는 중...</div>';
+      apiGet('/api/playlist?id=' + encodeURIComponent(playlistId), function(data) {
+        state.items = data.items || [];
+        state.queue = state.items;
+        if (data.title) {
+          getEl('listBanner').innerHTML = '<div style="font-weight:bold;font-size:13px;">재생목록: ' + escHtml(data.title) + ' (' + state.items.length + '개)</div>';
+        }
+        renderItemsList(state.items, '');
+      }, function(err) {
+        getEl('itemsList').innerHTML = '<div class="empty-msg">' + escHtml(err) + '</div>';
+      });
+    }
+
+    /* Render Item Cards */
+    function buildItemHtml(it) {
+      if (it.type === 'channel') {
+        var cav = it.avatar || '/icon-192.png';
+        return '<div class="v-item clearfix" onclick="openChannel(\'' + escHtml(it.id) + '\')">' +
+          '<img class="ch-card-avatar" src="' + escHtml(cav) + '" alt="">' +
+          '<div class="v-info" style="padding-top:6px;">' +
+            '<div class="v-title">' + escHtml(it.title) + '</div>' +
+            '<div class="v-sub">채널 · ' + escHtml(it.subscriberText || '') + '</div>' +
+          '</div>' +
+        '</div>';
+      }
+      if (it.type === 'playlist') {
+        var pth = it.thumbnail || '/icon-192.png';
+        var safeTitle = (it.title || '').replace(/'/g, "\\'");
+        return '<div class="v-item clearfix" onclick="openPlaylist(\'' + escHtml(it.id) + '\', \'' + escHtml(safeTitle) + '\')">' +
+          '<div class="v-thumb-wrap">' +
+            '<img src="' + escHtml(pth) + '" alt="">' +
+            '<span class="v-dur">목록 ' + escHtml(it.countText || '') + '</span>' +
+          '</div>' +
+          '<div class="v-info">' +
+            '<div class="v-title">' + escHtml(it.title) + '</div>' +
+            '<div class="v-sub">' + escHtml(it.uploader || '재생목록') + '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      var isPlaying = state.currentVideo && state.currentVideo.id === it.id;
+      var cls = 'v-item clearfix' + (isPlaying ? ' playing' : '');
+      var durBadge = '';
+      if (it.isLive || it.durationText === 'LIVE') {
+        durBadge = '<span class="v-dur live">LIVE</span>';
+      } else if (it.durationText) {
+        durBadge = '<span class="v-dur">' + escHtml(it.durationText) + '</span>';
+      }
+      var metaParts = [];
+      if (it.viewsText) metaParts.push(it.viewsText);
+      if (it.publishedText) metaParts.push(it.publishedText);
+
+      return '<div class="' + cls + '" onclick="playVideoById(\'' + escHtml(it.id) + '\')">' +
+        '<div class="v-thumb-wrap">' +
+          '<img src="' + escHtml(it.thumbnail || ('/api/thumb/' + it.id + '.jpg')) + '" alt="">' +
+          durBadge +
+        '</div>' +
+        '<div class="v-info">' +
+          '<div class="v-title">' + escHtml(it.title) + '</div>' +
+          '<div class="v-sub">' + escHtml(it.uploader || '') + '</div>' +
+          '<div class="v-sub">' + escHtml(metaParts.join(' · ')) + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderItemsList(items, nextToken) {
+      var box = getEl('itemsList');
+      if (!items || items.length === 0) {
+        box.innerHTML = '<div class="empty-msg">표시할 항목이 없습니다.</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < items.length; i++) {
+        html += buildItemHtml(items[i]);
+      }
+      if (nextToken) {
+        html += '<button type="button" class="load-more-btn" onclick="loadMoreItems()">더 불러오기</button>';
+      }
+      box.innerHTML = html;
+    }
+
+    function loadMoreItems() {
+      if (!state.nextPage) return;
+      if (state.tab === 'search') {
+        executeSearch(state.searchQuery, true);
+      } else if (state.tab === 'channel' && state.currentChannelView) {
+        apiGet('/api/channel?id=' + encodeURIComponent(state.currentChannelView.channelId) + '&page=' + encodeURIComponent(state.nextPage), function(data) {
+          var more = data.items || [];
+          state.nextPage = data.nextPage || '';
+          state.items = state.items.concat(more);
+          state.queue = state.items;
+          renderItemsList(state.items, state.nextPage);
+        });
+      }
+    }
+
+    /* =====================================================================
+       Playback Engine (iPad 1st Gen Progressive MP4 + HLS + Background M4A)
+       ===================================================================== */
+    function stopAllMedia() {
+      if (state.hlsInstance) {
+        try { state.hlsInstance.destroy(); } catch (e) {}
+        state.hlsInstance = null;
+      }
+      try { videoEl.pause(); } catch (e2) {}
+      try { audioEl.pause(); } catch (e3) {}
+    }
+
+    function playVideoById(videoId) {
+      if (!videoId) return;
+      showEl('stagePlaceholder', false);
+      getEl('stageLoadingText').innerHTML = '스트림 추출 중...';
+      showEl('stageLoading', true);
+
+      // Scroll to top smoothly on mobile phones
+      if (window.innerWidth && window.innerWidth < 768) {
+        window.scrollTo(0, 0);
+      }
+
+      apiGet('/api/video?id=' + encodeURIComponent(videoId), function(v) {
+        state.currentVideo = v;
+        state.commentsLoaded = false;
+        state.commentsList = [];
+        state.commentsNext = v.commentsToken || '';
+
+        renderVideoMetadata(v);
+        renderStreamBar(v);
+        renderDetailSection();
+        // Refresh playing highlight in right list
+        if (state.tab !== 'subs') {
+          renderItemsList(state.items, state.nextPage);
+        }
+
+        // Choose best initial mode for device
+        var targetMode = state.preferredMode;
+        if (v.isLive && v.hlsUrl) {
+          targetMode = 'auto';
+        } else if (targetMode !== 'audio' && isLegacyDevice && v.mp4Streams && v.mp4Streams.length > 0) {
+          targetMode = 'mp4';
+        } else if (targetMode === 'auto' && !v.hlsUrl && v.mp4Streams && v.mp4Streams.length > 0) {
+          targetMode = 'mp4';
+        }
+        startPlaybackWithMode(v, targetMode, 0);
+        setupMediaSession(v);
+      }, function(err) {
+        showEl('stageLoading', false);
+        alert('재생 오류: ' + err);
+      });
+    }
+
+    function renderStreamBar(v) {
+      var bar = getEl('streamBar');
+      var html = '';
+
+      // 1. Progressive MP4 (Guaranteed iPad 1st Gen / Legacy iOS + Universal)
+      if (v.mp4Streams && v.mp4Streams.length > 0) {
+        var mp4Label = isLegacyDevice ? '360p MP4 (기본·최적)' : '360p MP4 (호환)';
+        html += '<button type="button" id="smode-mp4" class="pill-btn" onclick="selectStreamMode(\'mp4\')">' + mp4Label + '</button>';
+      }
+
+      // 2. HLS Adaptive & Explicit Resolutions (240p ~ 1080p)
+      if (v.hlsUrl && (!isLegacyDevice || v.isLive)) {
+        html += '<button type="button" id="smode-auto" class="pill-btn" onclick="selectStreamMode(\'auto\')">' + (v.isLive ? 'LIVE 자동' : '자동 HD') + '</button>';
+        var resList = v.hlsResolutions || [];
+        for (var i = 0; i < resList.length; i++) {
+          var r = resList[i];
+          if (r >= 240 && r <= 1080) {
+            html += '<button type="button" id="smode-' + r + '" class="pill-btn" onclick="selectStreamMode(\'' + r + '\')">' + r + 'p</button>';
+          }
+        }
+      }
+
+      // 3. Audio-Only Mode (M4A AAC-LC)
+      if (v.audioStreams && v.audioStreams.length > 0) {
+        html += '<button type="button" id="smode-audio" class="pill-btn accent-audio" onclick="selectStreamMode(\'audio\')">오디오 전용 (' + escHtml(v.audioStreams[0].label) + ')</button>';
+      }
+
+      bar.innerHTML = html;
+      showEl(bar, true);
+    }
+
+    function highlightStreamMode(mode) {
+      var bar = getEl('streamBar');
+      var btns = bar.getElementsByTagName('button');
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        var isAudio = b.id === 'smode-audio';
+        var match = (b.id === 'smode-' + mode);
+        b.className = 'pill-btn' + (isAudio ? ' accent-audio' : '') + (match ? ' active' : '');
+      }
+    }
+
+    function getCurrentPlaybackTime() {
+      try {
+        if (state.playMode === 'audio') {
+          return audioEl.currentTime || 0;
+        }
+        return videoEl.currentTime || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function selectStreamMode(mode) {
+      if (!state.currentVideo) return;
+      var resumeSec = getCurrentPlaybackTime();
+      startPlaybackWithMode(state.currentVideo, mode, resumeSec);
+    }
+
+    function startPlaybackWithMode(v, mode, resumeSec) {
+      stopAllMedia();
+      state.playMode = mode;
+      highlightStreamMode(mode);
+
+      var speed = state.speeds[state.speedIndex] || 1.0;
+
+      // Mode A: Background Audio-Only Mode (<audio> M4A)
+      if (mode === 'audio' && v.audioStreams && v.audioStreams.length > 0) {
+        showEl('stageLoading', false);
+        showEl('videoStage', false);
+        showEl('audioStage', true);
+        getEl('audioThumb').src = v.thumbnail || ('/api/thumb/' + v.id + '.jpg');
+        audioEl.src = v.audioStreams[0].url;
+        var onAudioLoaded = function() {
+          audioEl.removeEventListener('loadedmetadata', onAudioLoaded, false);
+          if (resumeSec > 1 && !v.isLive) {
+            try { audioEl.currentTime = resumeSec; } catch (e) {}
+          }
+          try { audioEl.playbackRate = speed; } catch (e2) {}
+          var p = audioEl.play();
+          if (p && p.catch) p.catch(function() {});
+        };
+        audioEl.addEventListener('loadedmetadata', onAudioLoaded, false);
+        audioEl.load();
+        try { audioEl.play(); } catch (e3) {}
+        return;
+      }
+
+      // Mode B & C: Video Stage
+      showEl('audioStage', false);
+      showEl('videoStage', true);
+      showEl('stageLoading', true);
+      getEl('stageLoadingText').innerHTML = '스트림 연결 중...';
+
+      // Mode B: Progressive MP4 (Direct hardware MP4 for iPad 1st Gen & Legacy / Fallback)
+      if (mode === 'mp4' || (!v.hlsUrl && v.mp4Streams && v.mp4Streams.length > 0)) {
+        if (v.mp4Streams && v.mp4Streams.length > 0) {
+          playDirectVideoUrl(v.mp4Streams[0].url, resumeSec, speed, v.isLive);
+          return;
+        }
+      }
+
+      // Mode C: HLS Stream (Auto or Specific Resolution e.g. 720, 1080)
+      if (v.hlsUrl) {
+        var hlsTarget = v.hlsUrl + '?res=' + encodeURIComponent(mode === 'auto' ? 'auto' : mode);
+        playHlsStream(hlsTarget, resumeSec, speed, v);
+        return;
+      }
+
+      showEl('stageLoading', false);
+      showToast('사용 가능한 스트림이 없습니다.');
+    }
+
+    function playDirectVideoUrl(url, resumeSec, speed, isLive) {
+      videoEl.src = url;
+      var done = false;
+      var finishLoad = function() {
+        if (done) return;
+        done = true;
+        showEl('stageLoading', false);
+        videoEl.removeEventListener('loadedmetadata', finishLoad, false);
+        videoEl.removeEventListener('canplay', finishLoad, false);
+        if (resumeSec > 1 && !isLive) {
+          try { videoEl.currentTime = resumeSec; } catch (e) {}
+        }
+        try { videoEl.playbackRate = speed; } catch (e2) {}
+        try {
+          var p = videoEl.play();
+          if (p && p.catch) p.catch(function() {});
+        } catch (e3) {}
+      };
+      videoEl.addEventListener('loadedmetadata', finishLoad, false);
+      videoEl.addEventListener('canplay', finishLoad, false);
+      videoEl.load();
+      try { videoEl.play(); } catch (e4) {}
+    }
+
+    function playHlsStream(hlsUrl, resumeSec, speed, v) {
+      // 1. Native HLS on iOS / iPadOS / macOS Safari
+      if (isIOS || (videoEl.canPlayType && videoEl.canPlayType('application/vnd.apple.mpegurl') && !window.MediaSource)) {
+        playDirectVideoUrl(hlsUrl, resumeSec, speed, v.isLive);
+        return;
+      }
+
+      // 2. Hls.js (locally hosted at /hls.min.js) for Android Chrome, PC Chrome/Firefox/Edge
+      if (window.Hls) {
+        attachHlsJs(hlsUrl, resumeSec, speed, v);
+      } else {
+        var s = document.createElement('script');
+        s.src = '/hls.min.js';
+        s.onload = function() {
+          attachHlsJs(hlsUrl, resumeSec, speed, v);
+        };
+        s.onerror = function() {
+          if (v.mp4Streams && v.mp4Streams.length > 0) {
+            selectStreamMode('mp4');
+          } else {
+            showEl('stageLoading', false);
+          }
+        };
+        document.head.appendChild(s);
+      }
+    }
+
+    function attachHlsJs(hlsUrl, resumeSec, speed, v) {
+      if (window.Hls && window.Hls.isSupported()) {
+        var hls = new window.Hls({ enableWorker: true, maxBufferLength: 30 });
+        state.hlsInstance = hls;
+        hls.loadSource(hlsUrl);
+        hls.attachMedia(videoEl);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, function() {
+          showEl('stageLoading', false);
+          if (resumeSec > 1 && !v.isLive) {
+            try { videoEl.currentTime = resumeSec; } catch (e) {}
+          }
+          try { videoEl.playbackRate = speed; } catch (e2) {}
+          var p = videoEl.play();
+          if (p && p.catch) p.catch(function() {});
+        });
+        hls.on(window.Hls.Events.ERROR, function(ev, data) {
+          if (data && data.fatal) {
+            showEl('stageLoading', false);
+            if (v.mp4Streams && v.mp4Streams.length > 0 && state.playMode !== 'mp4') {
+              showToast('HLS 오류로 MP4 호환 모드로 전환합니다.');
+              selectStreamMode('mp4');
+            }
+          }
+        });
+      } else if (videoEl.canPlayType && videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+        playDirectVideoUrl(hlsUrl, resumeSec, speed, v.isLive);
+      } else if (v.mp4Streams && v.mp4Streams.length > 0) {
+        selectStreamMode('mp4');
+      } else {
+        showEl('stageLoading', false);
+      }
+    }
+
+    /* Video Metadata, Subscribe, Bookmark, Download, Speed, PiP, Fullscreen */
+    function renderVideoMetadata(v) {
+      showEl('videoMetaBox', true);
+      showEl('detailTabs', true);
+      showEl('detailBody', true);
+
+      getEl('currTitle').innerHTML = escHtml(v.title);
+      var st = [];
+      if (v.viewsText) st.push('조회수 ' + v.viewsText);
+      if (v.uploadDate) st.push(v.uploadDate);
+      if (v.durationText) st.push(v.durationText);
+      getEl('currStats').innerHTML = escHtml(st.join(' · '));
+
+      getEl('currUploader').innerHTML = escHtml(v.uploader || 'YouTube');
+      getEl('currSubs').innerHTML = escHtml(v.subscriberText || '채널 영상 보기');
+      getEl('currAvatar').src = v.uploaderAvatar || '/icon-192.png';
+
+      var subBtn = getEl('currSubBtn');
+      subBtn.className = 'sub-btn' + (v.isSubscribed ? ' subscribed' : '');
+      subBtn.innerHTML = v.isSubscribed ? '구독중' : '+ 구독';
+
+      var bmBtn = getEl('bookmarkBtn');
+      bmBtn.className = 'pill-btn' + (v.isBookmarked ? ' active' : '');
+      bmBtn.innerHTML = v.isBookmarked ? '★ 북마크됨' : '☆ 북마크';
+
+      // Download buttons
+      var dlV = getEl('dlVideoBtn');
+      if (v.mp4Streams && v.mp4Streams.length > 0) {
+        dlV.href = v.mp4Streams[0].downloadUrl;
+        showEl(dlV, true);
+      } else {
+        showEl(dlV, false);
+      }
+      var dlA = getEl('dlAudioBtn');
+      if (v.audioStreams && v.audioStreams.length > 0) {
+        dlA.href = v.audioStreams[0].downloadUrl;
+        showEl(dlA, true);
+      } else {
+        showEl(dlA, false);
+      }
+
+      // Chapters tab visibility
+      showEl('dtab-chapters', v.chapters && v.chapters.length > 0);
+      if (state.detailTab === 'chapters' && (!v.chapters || v.chapters.length === 0)) {
+        state.detailTab = 'related';
+      }
+
+      // PiP button on supported modern browsers
+      var canPiP = !!(document.pictureInPictureEnabled || videoEl.webkitSupportsPresentationMode);
+      showEl('pipBtn', canPiP && !isLegacyDevice);
+    }
+
+    function toggleCurrentSubscription() {
+      var v = state.currentVideo;
+      if (!v || !v.channelId) return;
+      apiPost('/api/subscriptions', {
+        action: 'toggle',
+        channelId: v.channelId,
+        name: v.uploader,
+        avatar: v.uploaderAvatar || '',
+        subscriberText: v.subscriberText || ''
+      }, function(res) {
+        v.isSubscribed = res.subscribed;
+        var subBtn = getEl('currSubBtn');
+        subBtn.className = 'sub-btn' + (v.isSubscribed ? ' subscribed' : '');
+        subBtn.innerHTML = v.isSubscribed ? '구독중' : '+ 구독';
+        showToast(v.isSubscribed ? '구독에 추가되었습니다.' : '구독이 해제되었습니다.');
+        if (state.tab === 'subs') loadSubscriptions();
+      });
+    }
+
+    function toggleBannerSubscription() {
+      var ch = state.currentChannelView;
+      if (!ch || !ch.channelId) return;
+      apiPost('/api/subscriptions', {
+        action: 'toggle',
+        channelId: ch.channelId,
+        name: ch.name,
+        avatar: ch.avatar || '',
+        subscriberText: ch.subscriberText || ''
+      }, function(res) {
+        ch.isSubscribed = res.subscribed;
+        var btn = getEl('bannerSubBtn');
+        if (btn) {
+          btn.className = 'sub-btn' + (ch.isSubscribed ? ' subscribed' : '');
+          btn.innerHTML = ch.isSubscribed ? '구독중' : '+ 구독';
+        }
+        if (state.currentVideo && state.currentVideo.channelId === ch.channelId) {
+          state.currentVideo.isSubscribed = ch.isSubscribed;
+          renderVideoMetadata(state.currentVideo);
+        }
+        showToast(ch.isSubscribed ? '구독에 추가되었습니다.' : '구독이 해제되었습니다.');
+      });
+    }
+
+    function toggleCurrentBookmark() {
+      var v = state.currentVideo;
+      if (!v) return;
+      apiPost('/api/bookmarks', {
+        action: 'toggle',
+        id: v.id,
+        title: v.title,
+        uploader: v.uploader,
+        channelId: v.channelId,
+        duration: v.duration,
+        durationText: v.durationText,
+        viewsText: v.viewsText
+      }, function(res) {
+        v.isBookmarked = res.bookmarked;
+        var bmBtn = getEl('bookmarkBtn');
+        bmBtn.className = 'pill-btn' + (v.isBookmarked ? ' active' : '');
+        bmBtn.innerHTML = v.isBookmarked ? '★ 북마크됨' : '☆ 북마크';
+        showToast(v.isBookmarked ? '북마크에 저장되었습니다.' : '북마크에서 제거되었습니다.');
+        if (state.tab === 'bookmarks') loadBookmarks();
+      });
+    }
+
+    function clearAllBookmarks() {
+      if (!confirm('저장된 모든 북마크를 비우시겠습니까?')) return;
+      apiPost('/api/bookmarks', { action: 'clear' }, function() {
+        loadBookmarks();
+        showToast('북마크를 비웠습니다.');
+      });
+    }
+
+    function clearAllHistory() {
+      if (!confirm('시청 및 검색 기록을 모두 삭제하시겠습니까?')) return;
+      apiPost('/api/history', { action: 'clear' }, function() {
+        loadHistory();
+        showToast('기록이 삭제되었습니다.');
+      });
+    }
+
+    function toggleAutoNext() {
+      state.autoNext = !state.autoNext;
+      storeSet('auto_next', state.autoNext ? '1' : '0');
+      var btn = getEl('autoNextBtn');
+      btn.className = 'pill-btn' + (state.autoNext ? ' active' : '');
+      btn.innerHTML = '연속재생: ' + (state.autoNext ? '켜짐' : '꺼짐');
+    }
+
+    function cycleSpeed() {
+      state.speedIndex = (state.speedIndex + 1) % state.speeds.length;
+      var sp = state.speeds[state.speedIndex];
+      getEl('speedBtn').innerHTML = '속도 ' + sp + 'x';
+      try { videoEl.playbackRate = sp; } catch (e) {}
+      try { audioEl.playbackRate = sp; } catch (e2) {}
+    }
+
+    function enterNativeFullscreen() {
+      try {
+        if (videoEl.webkitEnterFullscreen) {
+          videoEl.webkitEnterFullscreen();
+        } else if (videoEl.requestFullscreen) {
+          videoEl.requestFullscreen();
+        } else if (videoEl.webkitRequestFullscreen) {
+          videoEl.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    function togglePiP() {
+      try {
+        if (document.pictureInPictureElement) {
+          document.exitPictureInPicture();
+        } else if (videoEl.requestPictureInPicture) {
+          videoEl.requestPictureInPicture();
+        } else if (videoEl.webkitSupportsPresentationMode) {
+          var nextMode = videoEl.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+          videoEl.webkitSetPresentationMode(nextMode);
+        }
+      } catch (e) {}
+    }
+
+    function seekToSec(sec) {
+      try {
+        if (state.playMode === 'audio') {
+          audioEl.currentTime = sec;
+          audioEl.play();
+        } else {
+          videoEl.currentTime = sec;
+          videoEl.play();
+        }
+      } catch (e) {}
+    }
+
+    /* Detail Tabs (Related / Description / Chapters / Comments) */
+    function switchDetailTab(dtab) {
+      state.detailTab = dtab;
+      var all = ['related', 'desc', 'chapters', 'comments'];
+      for (var i = 0; i < all.length; i++) {
+        var el = getEl('dtab-' + all[i]);
+        if (el && el.className.indexOf('hidden') === -1) {
+          el.className = 'dtab-btn' + (all[i] === dtab ? ' active' : '');
+        }
+      }
+      renderDetailSection();
+    }
+
+    function renderDetailSection() {
+      var v = state.currentVideo;
+      var box = getEl('detailBody');
+      if (!v) return;
+
+      switchDetailHighlight();
+
+      if (state.detailTab === 'desc') {
+        box.innerHTML = '<div class="desc-text">' + escHtml(v.description || '설명이 없습니다.') + '</div>';
+        return;
+      }
+
+      if (state.detailTab === 'chapters') {
+        var chs = v.chapters || [];
+        var chtml = '';
+        for (var i = 0; i < chs.length; i++) {
+          var c = chs[i];
+          chtml += '<div class="chapter-row" onclick="seekToSec(' + c.start + ')">' +
+            '<span class="chapter-time">' + escHtml(c.timeText) + '</span>' +
+            '<span>' + escHtml(c.title) + '</span>' +
+          '</div>';
+        }
+        box.innerHTML = chtml || '<div class="empty-msg">챕터 없음</div>';
+        return;
+      }
+
+      if (state.detailTab === 'comments') {
+        if (!state.commentsLoaded) {
+          if (!state.commentsNext) {
+            box.innerHTML = '<div class="empty-msg">댓글이 사용 중지되었거나 없습니다.</div>';
+            return;
+          }
+          box.innerHTML = '<div class="empty-msg">댓글을 불러오는 중...</div>';
+          loadComments(false);
+        } else {
+          renderCommentsHtml();
+        }
+        return;
+      }
+
+      // Default: Related videos
+      var rel = v.related || [];
+      if (rel.length === 0) {
+        box.innerHTML = '<div class="empty-msg">관련 영상이 없습니다.</div>';
+        return;
+      }
+      var rhtml = '';
+      for (var j = 0; j < rel.length; j++) {
+        rhtml += buildItemHtml(rel[j]);
+      }
+      box.innerHTML = rhtml;
+    }
+
+    function switchDetailHighlight() {
+      var all = ['related', 'desc', 'chapters', 'comments'];
+      for (var i = 0; i < all.length; i++) {
+        var el = getEl('dtab-' + all[i]);
+        if (el) {
+          var isHid = el.className.indexOf('hidden') !== -1;
+          el.className = 'dtab-btn' + (all[i] === state.detailTab ? ' active' : '') + (isHid ? ' hidden' : '');
+        }
+      }
+    }
+
+    function loadComments(append) {
+      if (!state.commentsNext) return;
+      apiGet('/api/comments?token=' + encodeURIComponent(state.commentsNext), function(data) {
+        state.commentsLoaded = true;
+        var list = data.comments || [];
+        state.commentsNext = data.nextPage || '';
+        if (append) {
+          state.commentsList = state.commentsList.concat(list);
+        } else {
+          state.commentsList = list;
+        }
+        renderCommentsHtml();
+      }, function() {
+        getEl('detailBody').innerHTML = '<div class="empty-msg">댓글을 불러오지 못했습니다.</div>';
+      });
+    }
+
+    function renderCommentsHtml() {
+      var box = getEl('detailBody');
+      if (!state.commentsList || state.commentsList.length === 0) {
+        box.innerHTML = '<div class="empty-msg">댓글이 없습니다.</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < state.commentsList.length; i++) {
+        var cm = state.commentsList[i];
+        html += '<div class="comment-row">' +
+          '<div class="comment-author">' + escHtml(cm.author || '익명') +
+            '<span class="comment-time">' + escHtml(cm.time || '') + (cm.likes ? ' · 👍 ' + escHtml(cm.likes) : '') + '</span>' +
+          '</div>' +
+          '<div class="comment-body">' + escHtml(cm.text) + '</div>' +
+        '</div>';
+      }
+      if (state.commentsNext) {
+        html += '<button type="button" class="load-more-btn" onclick="loadComments(true)">댓글 더보기</button>';
+      }
+      box.innerHTML = html;
+    }
+
+    /* Queue & Auto-Advance */
+    function playAllCurrentItems() {
+      if (!state.items || state.items.length === 0) return;
+      for (var i = 0; i < state.items.length; i++) {
+        if (state.items[i].type === 'video') {
+          state.queue = state.items;
+          playVideoById(state.items[i].id);
+          return;
+        }
+      }
+    }
+
+    function playNextVideo() {
+      if (!state.currentVideo) return;
+      var curId = state.currentVideo.id;
+      var q = state.queue || [];
+      for (var i = 0; i < q.length; i++) {
+        if (q[i].id === curId) {
+          for (var k = i + 1; k < q.length; k++) {
+            if (q[k].type === 'video') {
+              playVideoById(q[k].id);
+              return;
+            }
+          }
+          break;
+        }
+      }
+      // Fallback to first related video (NewPipe Auto-Queue)
+      if (state.currentVideo.related && state.currentVideo.related.length > 0) {
+        playVideoById(state.currentVideo.related[0].id);
+      }
+    }
+
+    videoEl.addEventListener('ended', function() {
+      if (state.autoNext) playNextVideo();
+    }, false);
+
+    audioEl.addEventListener('ended', function() {
+      if (state.autoNext) playNextVideo();
+    }, false);
+
+    /* Modern Lock-Screen MediaSession Controls */
+    function setupMediaSession(v) {
+      try {
+        if ('mediaSession' in navigator && window.MediaMetadata) {
+          navigator.mediaSession.metadata = new window.MediaMetadata({
+            title: v.title || 'DDipe',
+            artist: v.uploader || 'YouTube',
+            artwork: [{ src: v.thumbnail || ('/api/thumb/' + v.id + '.jpg'), sizes: '480x360', type: 'image/jpeg' }]
+          });
+          navigator.mediaSession.setActionHandler('nexttrack', function() {
+            playNextVideo();
+          });
+        }
+      } catch (e) {}
+    }
+
+    /* NewPipe Subscription JSON Import */
+    function triggerImportFile() {
+      var inp = getEl('importFileInput');
+      if (inp) inp.click();
+    }
+
+    function handleImportFile(inputEl) {
+      if (!inputEl.files || !inputEl.files[0] || !window.FileReader) {
+        alert('이 브라우저에서는 파일 읽기를 지원하지 않습니다. 최신 기기에서 가져오면 서버 DB를 통해 모든 기기에 자동 동기화됩니다.');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          var parsed = JSON.parse(ev.target.result);
+          apiPost('/api/subscriptions/import', parsed, function(res) {
+            showToast((res.imported || 0) + '개 채널을 가져왔습니다!');
+            closeSettingsModal();
+            switchTab('subs');
+          }, function(err) {
+            alert('가져오기 실패: ' + err);
+          });
+        } catch (e) {
+          alert('올바른 NewPipe JSON 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(inputEl.files[0]);
+    }
+
+    /* Search Input Live Suggestions */
+    var sInput = getEl('searchInput');
+    sInput.onkeyup = function(ev) {
+      var code = ev ? (ev.keyCode || ev.which) : 0;
+      if (code === 13 || code === 27) {
+        showEl('suggestBox', false);
+        return;
+      }
+      var val = sInput.value.replace(/^\s+|\s+$/g, '');
+      showEl('clearSearchBtn', val.length > 0);
+      if (suggestTimer) clearTimeout(suggestTimer);
+      if (val.length < 1) {
+        showEl('suggestBox', false);
+        return;
+      }
+      suggestTimer = setTimeout(function() {
+        apiGet('/api/suggest?q=' + encodeURIComponent(val), function(data) {
+          var list = data.suggestions || [];
+          if (list.length === 0) {
+            showEl('suggestBox', false);
+            return;
+          }
+          var html = '';
+          for (var i = 0; i < list.length; i++) {
+            var sq = list[i].replace(/'/g, "\\'");
+            html += '<div class="suggest-item" onclick="quickSearch(\'' + escHtml(sq) + '\'); showEl(\'suggestBox\', false);">🔍 ' + escHtml(list[i]) + '</div>';
+          }
+          getEl('suggestBox').innerHTML = html;
+          showEl('suggestBox', true);
+        });
+      }, 220);
+    };
+
+    document.onclick = function(ev) {
+      var target = ev ? ev.target : null;
+      if (target && target.id !== 'searchInput' && target.className !== 'suggest-item') {
+        showEl('suggestBox', false);
+      }
+    };
+
+    /* Startup Initialization */
+    function initApp() {
+      var savedTheme = storeGet('theme', 'dark');
+      applyTheme(savedTheme);
+
+      var defaultMode = isLegacyDevice ? 'mp4' : 'auto';
+      state.preferredMode = storeGet('pref_mode', defaultMode);
+      state.playMode = state.preferredMode;
+
+      var savedAuto = storeGet('auto_next', '1');
+      state.autoNext = (savedAuto !== '0');
+      var autoBtn = getEl('autoNextBtn');
+      autoBtn.className = 'pill-btn' + (state.autoNext ? ' active' : '');
+      autoBtn.innerHTML = '연속재생: ' + (state.autoNext ? '켜짐' : '꺼짐');
+
+      if (isLegacyDevice) {
+        getEl('deviceModeBadge').innerHTML = 'iPad 호환';
+      }
+
+      switchTab('kiosk');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

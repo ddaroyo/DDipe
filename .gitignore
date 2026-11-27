@@ -1,0 +1,5 @@
+data/
+*.pyc
+__pycache__/
+tunnel.log
+current_url.txt
