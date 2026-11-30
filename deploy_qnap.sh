@@ -1,48 +1,59 @@
 #!/usr/bin/env bash
-# DDipe -> QNAP NAS (192.168.0.23) 원클릭 저장 및 컨테이너 실행 스크립트
+# DDipe -> QNAP NAS (192.168.0.23) 원클릭 동기화, Docker 실행 및 외부 HTTPS(Tailscale Funnel) 설정 스크립트
 set -euo pipefail
 
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NAS_USER="${1:-bilief}"
 NAS_HOST="${2:-192.168.0.23}"
-ZIP_PATH="/home/dubun/ddipe-webapp-nas.zip"
+ZIP_PATH="/tmp/ddipe-webapp-nas.zip"
 
-if [ ! -f "$ZIP_PATH" ]; then
-    echo "패키지 생성 중..."
-    cd /home/dubun
-    zip -rq "$ZIP_PATH" ddipe-webapp -x "ddipe-webapp/data/*" "ddipe-webapp/.git/*" "ddipe-webapp/tunnel.log"
+echo "=== [1/3] 배포 패키지 최신화 ==="
+rm -f "$ZIP_PATH"
+(cd "$(dirname "$APP_DIR")" && zip -rq "$ZIP_PATH" "$(basename "$APP_DIR")" -x "*/data/*" "*/.git/*" "*/__pycache__/*" "*/tunnel.log")
+
+echo "=== [2/3] QNAP NAS (${NAS_USER}@${NAS_HOST}:/share/Container/ddipe-webapp) 동기화 ==="
+ssh "${NAS_USER}@${NAS_HOST}" "mkdir -p /share/Container/ddipe-webapp/data"
+if command -v rsync >/dev/null 2>&1 && ssh "${NAS_USER}@${NAS_HOST}" "command -v rsync >/dev/null 2>&1"; then
+    rsync -avz --exclude '.git' --exclude '__pycache__' --exclude 'data' --exclude 'tunnel.log' "$APP_DIR/" "${NAS_USER}@${NAS_HOST}:/share/Container/ddipe-webapp/"
+else
+    scp "$ZIP_PATH" "${NAS_USER}@${NAS_HOST}:/share/Container/ddipe-webapp-nas.zip"
+    ssh "${NAS_USER}@${NAS_HOST}" '
+        cd /share/Container
+        rm -rf ddipe-webapp-tmp && mkdir -p ddipe-webapp-tmp
+        unzip -q -o ddipe-webapp-nas.zip -d ddipe-webapp-tmp
+        cp -rf ddipe-webapp-tmp/*/* ddipe-webapp/
+        rm -rf ddipe-webapp-tmp
+    '
 fi
+rm -f "$ZIP_PATH"
 
-echo "=== [1/2] QNAP NAS (${NAS_USER}@${NAS_HOST}:/share/Container/) 로 DDipe 업로드 ==="
-scp "$ZIP_PATH" "${NAS_USER}@${NAS_HOST}:/share/Container/ddipe-webapp-nas.zip"
-
-echo ""
-echo "=== [2/2] QNAP NAS 압축 해제 및 Docker 컨테이너(포트 8088) 기동 ==="
+echo "=== [3/3] QNAP NAS Docker 컨테이너(포트 8088) 및 외부 HTTPS(443) 활성화 ==="
 ssh "${NAS_USER}@${NAS_HOST}" '
     set -e
-    export PATH="/share/CACHEDEV1_DATA/.qpkg/container-station/bin:/usr/local/bin:$PATH"
-    cd /share/Container
-    rm -rf ddipe-webapp-tmp
-    mkdir -p ddipe-webapp-tmp
-    unzip -q -o ddipe-webapp-nas.zip -d ddipe-webapp-tmp
-    mkdir -p ddipe-webapp/data
-    cp -rf ddipe-webapp-tmp/ddipe-webapp/* ddipe-webapp/
-    rm -rf ddipe-webapp-tmp
-    cd /share/Container/ddipe-webapp
-    if docker compose version >/dev/null 2>&1; then
-        docker compose up -d --build
-    elif command -v docker-compose >/dev/null 2>&1; then
-        docker-compose up -d --build
-    else
-        docker rm -f ddipe-webapp >/dev/null 2>&1 || true
-        docker build -t ddipe-webapp .
-        docker run -d --name ddipe-webapp --restart unless-stopped -p 8088:8088 -v /share/Container/ddipe-webapp/data:/app/data ddipe-webapp
+    export PATH="/share/CACHEDEV1_DATA/.qpkg/Tailscale:/share/CACHEDEV1_DATA/.qpkg/container-station/bin:/usr/local/bin:$PATH"
+    export DOCKER_CONFIG="/tmp/.docker_ddipe"
+    mkdir -p "$DOCKER_CONFIG" /share/Container/ddipe-webapp/data
+    docker rm -f ddipe-webapp >/dev/null 2>&1 || true
+    docker run -d \
+        --name ddipe-webapp \
+        --restart unless-stopped \
+        -p 8088:8088 \
+        -e PORT=8088 \
+        -w /app \
+        -v /share/Container/ddipe-webapp:/app \
+        python:3.12-alpine \
+        python -u server.py
+    if [ -S /tmp/tailscale/tailscaled.sock ]; then
+        tailscale --socket=/tmp/tailscale/tailscaled.sock serve https:443 / http://127.0.0.1:8088
+        tailscale --socket=/tmp/tailscale/tailscaled.sock funnel 443 on
     fi
-    echo "✅ QNAP NAS 배포 및 실행 완료!"
+    echo "✅ QNAP NAS DDipe 배포 및 외부 HTTPS 활성화 완료!"
 '
 
 echo ""
 echo "=========================================================="
-echo "  QNAP NAS DDipe 접속 주소:"
+echo "  QNAP NAS DDipe 접속 주소 (순수 QNAP 단독):"
+echo "  - 외부 접속 (HTTPS):     https://ddaroqnap.taila3e79a.ts.net"
+echo "  - Tailscale 사설망:      http://100.113.126.77:8088"
 echo "  - 내부망 (iPad 1세대 등): http://${NAS_HOST}:8088"
-echo "  - Tailscale NAS 접속:    http://100.113.126.77:8088"
 echo "=========================================================="

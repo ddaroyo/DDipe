@@ -3,9 +3,10 @@
 `NewPipe_v0.29.3.apk` (`NewPipeExtractor v0.26.2`) 분석을 바탕으로 재설계한 무광고·경량 스트리밍 웹앱입니다.  
 **iPad 1세대(iOS 5.1.1 Safari)**부터 최신 **iOS / iPadOS / Android / PC**까지 설치 없이 브라우저 및 홈 화면 웹앱(PWA)으로 즉시 접속해 사용할 수 있습니다.
 
-## 접속 주소 (QNAP NAS 기준)
-- **외부 접속 (Tailscale)**: `http://100.113.126.77:8088`
-- **내부망 (같은 Wi-Fi)**: `http://192.168.0.23:8088`
+## 접속 주소 (QNAP NAS 단독 기준)
+- **고정 외부 접속 (HTTPS / 인터넷 어디서나)**: `https://ddaroqnap.taila3e79a.ts.net`
+- **Tailscale 사설망 접속**: `http://100.113.126.77:8088`
+- **내부망 (같은 Wi-Fi / iPad 1세대 호환)**: `http://192.168.0.23:8088`
 
 ## 주요 특징
 1. **NewPipe v0.29.3 듀얼 스트림 추출 엔진**
@@ -21,14 +22,11 @@
    - **NewPipe 호환 백업**: 안드로이드 NewPipe 앱의 `subscriptions.json` 가져오기 / 내보내기 100% 호환
    - **MP4 비디오 / M4A 오디오 직접 다운로드**, 연속 재생, 배속 조절, 챕터 이동, 댓글 열람
 
-## 실행 및 관리
+## 실행 및 배포 관리 (QNAP NAS 기준)
 ```bash
-# 서버 시작 (systemd 유저 서비스 자동 등록 및 실행)
-/home/dubun/ddipe-webapp/start.sh
+# QNAP NAS 원클릭 배포 및 외부 HTTPS(Tailscale Funnel) 활성화
+./deploy_qnap.sh
 
-# 서버 중지
-/home/dubun/ddipe-webapp/stop.sh
-
-# Docker / NAS 배포 실행
+# QNAP Container Station / Docker Compose 직접 실행
 docker compose up -d --build
 ```

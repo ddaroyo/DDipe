@@ -1925,9 +1925,9 @@ if __name__ == "__main__":
     httpd = ReusableThreadingHTTPServer(("0.0.0.0", PORT), DDipeHandler)
     print("==========================================================")
     print("  DDipe Web App Server (NewPipe v0.29.3 Engine) Running!")
-    print("  Local PC:          http://localhost:%d" % PORT)
-    print("  Wi-Fi (iPad1/iOS): http://192.168.0.12:%d" % PORT)
-    print("  Tailscale:         http://100.72.49.30:%d" % PORT)
+    print("  QNAP Public HTTPS: https://ddaroqnap.taila3e79a.ts.net")
+    print("  QNAP Tailscale:    http://100.113.126.77:%d" % PORT)
+    print("  QNAP LAN (Wi-Fi):  http://192.168.0.23:%d" % PORT)
     print("==========================================================")
     try:
         httpd.serve_forever()
