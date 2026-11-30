@@ -10,12 +10,17 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#cd201f">
 
+  <script>
+    if (window.location.pathname === '/ddipe') {
+      window.location.replace('/ddipe/' + window.location.search + window.location.hash);
+    }
+  </script>
   <!-- iPad 1st Gen (iOS 5.1.1), Retina iPad, Modern iOS/iPadOS & Android Icons -->
-  <link rel="apple-touch-icon-precomposed" sizes="72x72" href="/apple-touch-icon-72x72.png">
-  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="/apple-touch-icon-144x144.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon-precomposed" sizes="72x72" href="apple-touch-icon-72x72.png">
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="apple-touch-icon-144x144.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
 
   <style>
     /* =====================================================================
@@ -1020,7 +1025,7 @@
         <!-- Audio-Only Background Stage -->
         <div id="audioStage" class="audio-stage hidden">
           <div><span class="audio-badge">배경 오디오 전용 모드 (데이터 절약 · 화면 잠금 재생)</span></div>
-          <div><img id="audioThumb" class="audio-thumb" src="/icon-192.png" alt="앨범 아트"></div>
+          <div><img id="audioThumb" class="audio-thumb" src="icon-192.png" alt="앨범 아트"></div>
           <audio id="audioPlayer" controls preload="metadata"></audio>
         </div>
 
@@ -1036,7 +1041,7 @@
 
           <div class="channel-bar clearfix">
             <div class="channel-left clearfix" onclick="openCurrentChannel()">
-              <img id="currAvatar" class="channel-avatar" src="/icon-192.png" alt="채널">
+              <img id="currAvatar" class="channel-avatar" src="icon-192.png" alt="채널">
               <div style="overflow:hidden;">
                 <div id="currUploader" class="channel-name">-</div>
                 <div id="currSubs" class="channel-subs">채널 보기</div>
@@ -1132,7 +1137,7 @@
         <div class="setting-label">NewPipe 구독 목록 백업 / 가져오기</div>
         <div class="setting-desc">안드로이드 NewPipe 앱에서 내보낸 subscriptions.json 파일과 100% 호환됩니다.</div>
         <div>
-          <a href="/api/subscriptions/export" target="_blank" class="pill-btn">구독 JSON 내보내기</a>
+          <a href="api/subscriptions/export" target="_blank" class="pill-btn">구독 JSON 내보내기</a>
           <button type="button" class="pill-btn" onclick="triggerImportFile()">구독 JSON 가져오기</button>
           <input type="file" id="importFileInput" class="hidden" accept=".json,application/json" onchange="handleImportFile(this)">
         </div>
@@ -1240,10 +1245,20 @@
       }, 2400);
     }
 
+    /* Base Path Helper (works on both '/' and '/ddipe/' subpath) */
+    var APP_BASE = (window.location.pathname.indexOf('/ddipe') === 0) ? '/ddipe' : '';
+    function resolveAppUrl(u) {
+      if (!u) return u;
+      if (APP_BASE && u.charAt(0) === '/' && u.indexOf('/ddipe/') !== 0) {
+        return APP_BASE + u;
+      }
+      return u;
+    }
+
     /* XHR JSON Helpers */
     function apiGet(url, onSuccess, onError) {
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', url, true);
+      xhr.open('GET', resolveAppUrl(url), true);
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
           if (xhr.status >= 200 && xhr.status < 300) {
@@ -1270,7 +1285,7 @@
 
     function apiPost(url, payloadObj, onSuccess, onError) {
       var xhr = new XMLHttpRequest();
-      xhr.open('POST', url, true);
+      xhr.open('POST', resolveAppUrl(url), true);
       xhr.setRequestHeader('Content-Type', 'application/json; charset=UTF-8');
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
@@ -1371,7 +1386,7 @@
         loadFeed();
       } else if (tabName === 'subs') {
         getEl('subStrip').innerHTML =
-          '<a href="/api/subscriptions/export" target="_blank" class="pill-btn">NewPipe 내보내기</a>' +
+          '<a href="api/subscriptions/export" target="_blank" class="pill-btn">NewPipe 내보내기</a>' +
           '<button type="button" class="pill-btn" onclick="openSettingsModal()">JSON 가져오기</button>';
         loadSubscriptions();
       } else if (tabName === 'bookmarks') {
@@ -1447,7 +1462,7 @@
         var html = '';
         for (var i = 0; i < subs.length; i++) {
           var s = subs[i];
-          var av = s.avatar || '/icon-192.png';
+          var av = resolveAppUrl(s.avatar || 'icon-192.png');
           html += '<div class="v-item clearfix" onclick="openChannel(\'' + escHtml(s.channel_id) + '\')">' +
             '<img class="ch-card-avatar" src="' + escHtml(av) + '" alt="">' +
             '<div class="v-info" style="padding-top:6px;">' +
@@ -1608,7 +1623,7 @@
 
         var subCls = 'sub-btn' + (data.isSubscribed ? ' subscribed' : '');
         var subTxt = data.isSubscribed ? '구독중' : '+ 구독';
-        var av = data.avatar || '/icon-192.png';
+        var av = resolveAppUrl(data.avatar || 'icon-192.png');
         getEl('listBanner').innerHTML =
           '<div class="clearfix">' +
             '<img class="channel-avatar" src="' + escHtml(av) + '" alt="">' +
@@ -1654,7 +1669,7 @@
     /* Render Item Cards */
     function buildItemHtml(it) {
       if (it.type === 'channel') {
-        var cav = it.avatar || '/icon-192.png';
+        var cav = resolveAppUrl(it.avatar || 'icon-192.png');
         return '<div class="v-item clearfix" onclick="openChannel(\'' + escHtml(it.id) + '\')">' +
           '<img class="ch-card-avatar" src="' + escHtml(cav) + '" alt="">' +
           '<div class="v-info" style="padding-top:6px;">' +
@@ -1664,7 +1679,7 @@
         '</div>';
       }
       if (it.type === 'playlist') {
-        var pth = it.thumbnail || '/icon-192.png';
+        var pth = resolveAppUrl(it.thumbnail || 'icon-192.png');
         var safeTitle = (it.title || '').replace(/'/g, "\\'");
         return '<div class="v-item clearfix" onclick="openPlaylist(\'' + escHtml(it.id) + '\', \'' + escHtml(safeTitle) + '\')">' +
           '<div class="v-thumb-wrap">' +
@@ -1692,7 +1707,7 @@
 
       return '<div class="' + cls + '" onclick="playVideoById(\'' + escHtml(it.id) + '\')">' +
         '<div class="v-thumb-wrap">' +
-          '<img src="' + escHtml(it.thumbnail || ('/api/thumb/' + it.id + '.jpg')) + '" alt="">' +
+          '<img src="' + escHtml(resolveAppUrl(it.thumbnail || ('/api/thumb/' + it.id + '.jpg'))) + '" alt="">' +
           durBadge +
         '</div>' +
         '<div class="v-info">' +
@@ -1859,8 +1874,8 @@
         showEl('stageLoading', false);
         showEl('videoStage', false);
         showEl('audioStage', true);
-        getEl('audioThumb').src = v.thumbnail || ('/api/thumb/' + v.id + '.jpg');
-        audioEl.src = v.audioStreams[0].url;
+        getEl('audioThumb').src = resolveAppUrl(v.thumbnail || ('/api/thumb/' + v.id + '.jpg'));
+        audioEl.src = resolveAppUrl(v.audioStreams[0].url);
         var onAudioLoaded = function() {
           audioEl.removeEventListener('loadedmetadata', onAudioLoaded, false);
           if (resumeSec > 1 && !v.isLive) {
@@ -1885,14 +1900,14 @@
       // Mode B: Progressive MP4 (Direct hardware MP4 for iPad 1st Gen & Legacy / Fallback)
       if (mode === 'mp4' || (!v.hlsUrl && v.mp4Streams && v.mp4Streams.length > 0)) {
         if (v.mp4Streams && v.mp4Streams.length > 0) {
-          playDirectVideoUrl(v.mp4Streams[0].url, resumeSec, speed, v.isLive);
+          playDirectVideoUrl(resolveAppUrl(v.mp4Streams[0].url), resumeSec, speed, v.isLive);
           return;
         }
       }
 
       // Mode C: HLS Stream (Auto or Specific Resolution e.g. 720, 1080)
       if (v.hlsUrl) {
-        var hlsTarget = v.hlsUrl + '?res=' + encodeURIComponent(mode === 'auto' ? 'auto' : mode);
+        var hlsTarget = resolveAppUrl(v.hlsUrl) + '?res=' + encodeURIComponent(mode === 'auto' ? 'auto' : mode);
         playHlsStream(hlsTarget, resumeSec, speed, v);
         return;
       }
@@ -1932,12 +1947,12 @@
         return;
       }
 
-      // 2. Hls.js (locally hosted at /hls.min.js) for Android Chrome, PC Chrome/Firefox/Edge
+      // 2. Hls.js (locally hosted at hls.min.js) for Android Chrome, PC Chrome/Firefox/Edge
       if (window.Hls) {
         attachHlsJs(hlsUrl, resumeSec, speed, v);
       } else {
         var s = document.createElement('script');
-        s.src = '/hls.min.js';
+        s.src = resolveAppUrl('/hls.min.js');
         s.onload = function() {
           attachHlsJs(hlsUrl, resumeSec, speed, v);
         };
@@ -2000,7 +2015,7 @@
 
       getEl('currUploader').innerHTML = escHtml(v.uploader || 'YouTube');
       getEl('currSubs').innerHTML = escHtml(v.subscriberText || '채널 영상 보기');
-      getEl('currAvatar').src = v.uploaderAvatar || '/icon-192.png';
+      getEl('currAvatar').src = resolveAppUrl(v.uploaderAvatar || 'icon-192.png');
 
       var subBtn = getEl('currSubBtn');
       subBtn.className = 'sub-btn' + (v.isSubscribed ? ' subscribed' : '');
@@ -2013,14 +2028,14 @@
       // Download buttons
       var dlV = getEl('dlVideoBtn');
       if (v.mp4Streams && v.mp4Streams.length > 0) {
-        dlV.href = v.mp4Streams[0].downloadUrl;
+        dlV.href = resolveAppUrl(v.mp4Streams[0].downloadUrl);
         showEl(dlV, true);
       } else {
         showEl(dlV, false);
       }
       var dlA = getEl('dlAudioBtn');
       if (v.audioStreams && v.audioStreams.length > 0) {
-        dlA.href = v.audioStreams[0].downloadUrl;
+        dlA.href = resolveAppUrl(v.audioStreams[0].downloadUrl);
         showEl(dlA, true);
       } else {
         showEl(dlA, false);
@@ -2335,7 +2350,7 @@
           navigator.mediaSession.metadata = new window.MediaMetadata({
             title: v.title || 'DDipe',
             artist: v.uploader || 'YouTube',
-            artwork: [{ src: v.thumbnail || ('/api/thumb/' + v.id + '.jpg'), sizes: '480x360', type: 'image/jpeg' }]
+            artwork: [{ src: resolveAppUrl(v.thumbnail || ('/api/thumb/' + v.id + '.jpg')), sizes: '480x360', type: 'image/jpeg' }]
           });
           navigator.mediaSession.setActionHandler('nexttrack', function() {
             playNextVideo();

@@ -4,7 +4,7 @@
 **iPad 1세대(iOS 5.1.1 Safari)**부터 최신 **iOS / iPadOS / Android / PC**까지 설치 없이 브라우저 및 홈 화면 웹앱(PWA)으로 즉시 접속해 사용할 수 있습니다.
 
 ## 접속 주소 (QNAP NAS 단독 기준)
-- **고정 외부 접속 (HTTPS / 인터넷 어디서나)**: `https://ddaroqnap.taila3e79a.ts.net`
+- **고정 외부 접속 (HTTPS / 인터넷 어디서나)**: `https://ddaroqnap.taila3e79a.ts.net/ddipe/`
 - **Tailscale 사설망 접속**: `http://100.113.126.77:8088`
 - **내부망 (같은 Wi-Fi / iPad 1세대 호환)**: `http://192.168.0.23:8088`
 

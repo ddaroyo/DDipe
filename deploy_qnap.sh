@@ -27,7 +27,7 @@ else
 fi
 rm -f "$ZIP_PATH"
 
-echo "=== [3/3] QNAP NAS Docker 컨테이너(포트 8088) 및 외부 HTTPS(443) 활성화 ==="
+echo "=== [3/3] QNAP NAS Docker 컨테이너(포트 8088) 및 외부 HTTPS(/ddipe) 활성화 ==="
 ssh "${NAS_USER}@${NAS_HOST}" '
     set -e
     export PATH="/share/CACHEDEV1_DATA/.qpkg/Tailscale:/share/CACHEDEV1_DATA/.qpkg/container-station/bin:/usr/local/bin:$PATH"
@@ -44,16 +44,16 @@ ssh "${NAS_USER}@${NAS_HOST}" '
         python:3.12-alpine \
         python -u server.py
     if [ -S /tmp/tailscale/tailscaled.sock ]; then
-        tailscale --socket=/tmp/tailscale/tailscaled.sock serve https:443 / http://127.0.0.1:8088
+        tailscale --socket=/tmp/tailscale/tailscaled.sock serve https:443 /ddipe http://127.0.0.1:8088
         tailscale --socket=/tmp/tailscale/tailscaled.sock funnel 443 on
     fi
-    echo "✅ QNAP NAS DDipe 배포 및 외부 HTTPS 활성화 완료!"
+    echo "✅ QNAP NAS DDipe 배포 및 외부 HTTPS(/ddipe) 활성화 완료!"
 '
 
 echo ""
 echo "=========================================================="
 echo "  QNAP NAS DDipe 접속 주소 (순수 QNAP 단독):"
-echo "  - 외부 접속 (HTTPS):     https://ddaroqnap.taila3e79a.ts.net"
+echo "  - 외부 접속 (HTTPS):     https://ddaroqnap.taila3e79a.ts.net/ddipe/"
 echo "  - Tailscale 사설망:      http://100.113.126.77:8088"
 echo "  - 내부망 (iPad 1세대 등): http://${NAS_HOST}:8088"
 echo "=========================================================="

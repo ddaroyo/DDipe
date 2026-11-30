@@ -1384,7 +1384,7 @@ def build_rewritten_master_m3u8(video_id, target_res="auto"):
                 def repl_uri(m):
                     u = urllib.parse.urljoin(base_url, m.group(1))
                     tok = register_proxy_url(u, ua=ua, mime="application/vnd.apple.mpegurl")
-                    return 'URI="/api/hls/playlist/%s.m3u8"' % tok
+                    return 'URI="../playlist/%s.m3u8"' % tok
                 media_lines.append(re.sub(r'URI="([^"]+)"', repl_uri, line))
         elif line.startswith("#EXT-X-STREAM-INF:"):
             if i + 1 < len(lines):
@@ -1402,7 +1402,7 @@ def build_rewritten_master_m3u8(video_id, target_res="auto"):
                     clean_inf = re.sub(r',SUBTITLES="[^"]*"', "", line)
                     full_u = urllib.parse.urljoin(base_url, u_line)
                     tok = register_proxy_url(full_u, ua=ua, mime="application/vnd.apple.mpegurl")
-                    variants.append((h, bw, ag, clean_inf, "/api/hls/playlist/%s.m3u8" % tok))
+                    variants.append((h, bw, ag, clean_inf, "../playlist/%s.m3u8" % tok))
         i += 1
 
     if not variants:
@@ -1457,13 +1457,13 @@ def build_rewritten_media_m3u8(tok):
                 def repl_map(m):
                     u = urllib.parse.urljoin(playlist_url, m.group(1))
                     stok = register_proxy_url(u, ua=ua, mime="video/mp2t")
-                    return 'URI="/api/hls/seg/%s.ts"' % stok
+                    return 'URI="../seg/%s.ts"' % stok
                 s = re.sub(r'URI="([^"]+)"', repl_map, s)
             out.append(s)
         else:
             seg_u = urllib.parse.urljoin(playlist_url, s)
             stok = register_proxy_url(seg_u, ua=ua, mime="video/mp2t")
-            out.append("/api/hls/seg/%s.ts" % stok)
+            out.append("../seg/%s.ts" % stok)
     return "\n".join(out) + "\n"
 
 
@@ -1925,7 +1925,7 @@ if __name__ == "__main__":
     httpd = ReusableThreadingHTTPServer(("0.0.0.0", PORT), DDipeHandler)
     print("==========================================================")
     print("  DDipe Web App Server (NewPipe v0.29.3 Engine) Running!")
-    print("  QNAP Public HTTPS: https://ddaroqnap.taila3e79a.ts.net")
+    print("  QNAP Public HTTPS: https://ddaroqnap.taila3e79a.ts.net/ddipe/")
     print("  QNAP Tailscale:    http://100.113.126.77:%d" % PORT)
     print("  QNAP LAN (Wi-Fi):  http://192.168.0.23:%d" % PORT)
     print("==========================================================")
