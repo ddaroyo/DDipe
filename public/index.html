@@ -11,9 +11,12 @@
   <meta name="theme-color" content="#cd201f">
 
   <script>
-    if (window.location.pathname === '/ddipe') {
-      window.location.replace('/ddipe/' + window.location.search + window.location.hash);
-    }
+    (function() {
+      var p = window.location.pathname || '';
+      if (p.toLowerCase() === '/ddipe' || p === '/DDipe/') {
+        window.location.replace('/ddipe/' + window.location.search + window.location.hash);
+      }
+    })();
   </script>
   <!-- iPad 1st Gen (iOS 5.1.1), Retina iPad, Modern iOS/iPadOS & Android Icons -->
   <link rel="apple-touch-icon-precomposed" sizes="72x72" href="apple-touch-icon-72x72.png">
@@ -1246,10 +1249,10 @@
     }
 
     /* Base Path Helper (works on both '/' and '/ddipe/' subpath) */
-    var APP_BASE = (window.location.pathname.indexOf('/ddipe') === 0) ? '/ddipe' : '';
+    var APP_BASE = (window.location.pathname.toLowerCase().indexOf('/ddipe') === 0) ? '/ddipe' : '';
     function resolveAppUrl(u) {
       if (!u) return u;
-      if (APP_BASE && u.charAt(0) === '/' && u.indexOf('/ddipe/') !== 0) {
+      if (APP_BASE && u.charAt(0) === '/' && u.toLowerCase().indexOf('/ddipe/') !== 0) {
         return APP_BASE + u;
       }
       return u;

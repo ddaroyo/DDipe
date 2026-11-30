@@ -45,8 +45,15 @@ ssh "${NAS_USER}@${NAS_HOST}" '
         python -u server.py
     if [ -S /tmp/tailscale/tailscaled.sock ]; then
         tailscale --socket=/tmp/tailscale/tailscaled.sock serve https:443 /ddipe http://127.0.0.1:8088
+        tailscale --socket=/tmp/tailscale/tailscaled.sock serve https:443 /DDipe http://127.0.0.1:8088
         tailscale --socket=/tmp/tailscale/tailscaled.sock funnel 443 on
     fi
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        if wget -qO- http://127.0.0.1:8088/api/health >/dev/null 2>&1 || curl -sf http://127.0.0.1:8088/api/health >/dev/null 2>&1; then
+            break
+        fi
+        sleep 1
+    done
     echo "✅ QNAP NAS DDipe 배포 및 외부 HTTPS(/ddipe) 활성화 완료!"
 '
 

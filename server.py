@@ -1616,11 +1616,45 @@ class DDipeHandler(SimpleHTTPRequestHandler):
         except Exception:
             pass
 
+    def _normalize_subpath(self):
+        # Allow both direct root (/api/...) and subpath (/ddipe/api/..., /DDipe/api/...)
+        if self.path.lower() == "/ddipe":
+            self.path = "/"
+        elif self.path.lower().startswith("/ddipe/"):
+            self.path = self.path[6:] or "/"
+
+    def do_HEAD(self):
+        self._normalize_subpath()
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path in ("/", "/index.html"):
+            idx_path = os.path.join(PUBLIC_DIR, "index.html")
+            body_len = os.path.getsize(idx_path)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(body_len))
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.end_headers()
+            return
+        return super().do_HEAD()
+
     def do_GET(self):
         try:
+            self._normalize_subpath()
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
             qs = urllib.parse.parse_qs(parsed.query)
+
+            if path in ("/", "/index.html"):
+                idx_path = os.path.join(PUBLIC_DIR, "index.html")
+                with open(idx_path, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                self.end_headers()
+                self.wfile.write(body)
+                return
 
             # 1. Thumbnail & Image Proxies (TLS 1.0 Legacy Safe!)
             if path.startswith("/api/thumb/"):
@@ -1816,6 +1850,7 @@ class DDipeHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            self._normalize_subpath()
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
             clen = int(self.headers.get("Content-Length", "0") or "0")
