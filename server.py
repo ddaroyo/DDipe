@@ -1563,7 +1563,7 @@ class DDipeHandler(SimpleHTTPRequestHandler):
         except Exception:
             self.send_error(404)
 
-    def handle_stream_proxy(self, tok, default_mime="video/mp4", download=False, ext="mp4"):
+    def handle_stream_proxy(self, tok, default_mime="video/mp4", download=False, ext="mp4", buffer_small=False):
         info = STREAM_TOKENS.get(tok)
         if not info:
             self.send_error(404, "Stream token expired")
@@ -1582,14 +1582,31 @@ class DDipeHandler(SimpleHTTPRequestHandler):
             req = urllib.request.Request(upstream_url, headers=hdrs)
             with urllib.request.urlopen(req, timeout=15, context=SSL_CTX) as up:
                 status = getattr(up, "status", 200)
+                clen = up.headers.get("Content-Length")
+                crange = up.headers.get("Content-Range")
+                up_ctype = up.headers.get("Content-Type", mime)
+                if ext == "ts" or default_mime == "video/mp2t":
+                    out_ctype = "video/mp2t"
+                else:
+                    out_ctype = up_ctype
+
+                # Under HTTP/1.1 without Content-Length (e.g., YouTube HLS .ts segments),
+                # Python's BaseHTTPRequestHandler keeps the TCP socket open after streaming,
+                # causing reverse proxies (Tailscale Funnel) and browsers to hang waiting for EOF!
+                buffered_body = None
+                if not clen and buffer_small:
+                    buffered_body = up.read()
+                    clen = str(len(buffered_body))
+
                 self.send_response(status)
-                self.send_header("Content-Type", up.headers.get("Content-Type", mime))
+                self.send_header("Content-Type", out_ctype)
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Access-Control-Allow-Origin", "*")
-                clen = up.headers.get("Content-Length")
                 if clen:
                     self.send_header("Content-Length", clen)
-                crange = up.headers.get("Content-Range")
+                else:
+                    self.close_connection = True
+                    self.send_header("Connection", "close")
                 if crange:
                     self.send_header("Content-Range", crange)
                 if download:
@@ -1600,11 +1617,15 @@ class DDipeHandler(SimpleHTTPRequestHandler):
                         "attachment; filename=\"ddipe.%s\"; filename*=UTF-8''%s" % (ext, encoded_fn),
                     )
                 self.end_headers()
-                while True:
-                    chunk = up.read(65536)
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
+                if buffered_body is not None:
+                    self.wfile.write(buffered_body)
+                else:
+                    while True:
+                        chunk = up.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             # Normal when <video> seeks and closes previous Range request
             pass
@@ -1678,7 +1699,7 @@ class DDipeHandler(SimpleHTTPRequestHandler):
 
             if path.startswith("/api/proxy/vtt/"):
                 tok = path.split("/api/proxy/vtt/", 1)[1].split(".")[0]
-                return self.handle_stream_proxy(tok, "text/vtt; charset=utf-8", download=False, ext="vtt")
+                return self.handle_stream_proxy(tok, "text/vtt; charset=utf-8", download=False, ext="vtt", buffer_small=True)
 
             if path.startswith("/api/hls/") and path.endswith("/master.m3u8"):
                 vid = urllib.parse.unquote(path[len("/api/hls/") : -len("/master.m3u8")])
@@ -1697,7 +1718,7 @@ class DDipeHandler(SimpleHTTPRequestHandler):
 
             if path.startswith("/api/hls/seg/"):
                 tok = path.split("/api/hls/seg/", 1)[1].split(".")[0]
-                return self.handle_stream_proxy(tok, "video/mp2t")
+                return self.handle_stream_proxy(tok, "video/mp2t", ext="ts", buffer_small=True)
 
             # 3. JSON API Endpoints
             if path == "/api/kiosk":
