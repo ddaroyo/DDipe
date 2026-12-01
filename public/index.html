@@ -410,6 +410,7 @@
       text-align: center;
       padding-top: 22%;
       z-index: 15;
+      pointer-events: none;
     }
     .loading-pill {
       display: inline-block;
@@ -1073,6 +1074,10 @@
         </div>
         <div id="detailBody" class="detail-body hidden"></div>
       </div>
+
+      <div style="margin-top:8px; padding:8px 12px; border:1px solid #2b2b2b; border-radius:8px; background-color:#151515; font-size:11px; color:#a1a1aa; line-height:1.5;">
+        <strong style="color:#e4e4e7;">접속 주소 안내</strong> · 외부(HTTPS): <a href="https://ddaroqnap.taila3e79a.ts.net/ddipe/" style="color:#60a5fa;text-decoration:none;">https://ddaroqnap.taila3e79a.ts.net/ddipe/</a> &nbsp;|&nbsp; 내부망(동일 Wi-Fi · 구형 iPad 권장): <a href="http://192.168.0.23:8088" style="color:#34d399;font-weight:bold;text-decoration:underline;">http://192.168.0.23:8088</a>
+      </div>
     </div>
 
     <!-- Right Column: NewPipe 5-Tab Content Browser -->
@@ -1169,8 +1174,9 @@
     if (iosMatch && iosMatch[1]) {
       iosMajor = parseInt(iosMatch[1], 10);
     }
-    // iPad 1st Gen runs iOS 5.1.1; iOS 3~9 lacks HLS v4 alternate audio groups or modern MSE
-    var isLegacyDevice = (isIOS && iosMajor > 0 && iosMajor <= 9);
+    // iPad 1st Gen (iOS 5.1.1) & iPad mini 1st Gen (iOS 8.4.1 / 9.3.5 / 9.3.6):
+    // lacks HLS v4 alternate audio groups, modern MSE, and ISRG Root X1 trust in AVPlayer/QuickTime
+    var isLegacyDevice = (isIOS && iosMajor > 0 && iosMajor <= 10);
 
     var state = {
       tab: 'kiosk',           // kiosk | feed | subs | bookmarks | history | search | channel | playlist
@@ -1256,6 +1262,19 @@
         return APP_BASE + u;
       }
       return u;
+    }
+
+    /* Media URL Helper:
+       On legacy iOS (iOS <= 10, e.g. iPad mini 1 / iPad 1), native MediaPlayer (mediaserverd)
+       does NOT inherit Safari's manually accepted SSL certificate exceptions (e.g. Let's Encrypt ISRG Root X1),
+       causing <video>/<audio> over HTTPS to silently fail at networkState=3 while XHR works!
+       If opened over HTTPS and a LAN HTTP origin is provided, route media via HTTP first with HTTPS fallback. */
+    function resolveMediaUrl(u, v, forceRelative) {
+      if (!u) return u;
+      if (!forceRelative && isLegacyDevice && window.location.protocol === 'https:' && v && v.lanHttpOrigin && u.charAt(0) === '/') {
+        return v.lanHttpOrigin + u;
+      }
+      return resolveAppUrl(u);
     }
 
     /* XHR JSON Helpers */
@@ -1755,7 +1774,26 @@
     /* =====================================================================
        Playback Engine (iPad 1st Gen Progressive MP4 + HLS + Background M4A)
        ===================================================================== */
+    var mediaUnlocked = false;
+    var loadGuardTimer = null;
+
+    function unlockMediaElementsOnGesture() {
+      if (mediaUnlocked) return;
+      mediaUnlocked = true;
+      try {
+        // Trigger play()/pause() synchronously inside user tap so iOS 8/9 WebKit
+        // grants playback permission across the async /api/video XHR boundary.
+        var vp = videoEl.play();
+        if (vp && vp.catch) vp.catch(function() {});
+        videoEl.pause();
+      } catch (e) {}
+    }
+
     function stopAllMedia() {
+      if (loadGuardTimer) {
+        clearTimeout(loadGuardTimer);
+        loadGuardTimer = null;
+      }
       if (state.hlsInstance) {
         try { state.hlsInstance.destroy(); } catch (e) {}
         state.hlsInstance = null;
@@ -1766,6 +1804,7 @@
 
     function playVideoById(videoId) {
       if (!videoId) return;
+      unlockMediaElementsOnGesture();
       showEl('stagePlaceholder', false);
       getEl('stageLoadingText').innerHTML = '스트림 추출 중...';
       showEl('stageLoading', true);
@@ -1861,6 +1900,7 @@
 
     function selectStreamMode(mode) {
       if (!state.currentVideo) return;
+      unlockMediaElementsOnGesture();
       var resumeSec = getCurrentPlaybackTime();
       startPlaybackWithMode(state.currentVideo, mode, resumeSec);
     }
@@ -1878,17 +1918,35 @@
         showEl('videoStage', false);
         showEl('audioStage', true);
         getEl('audioThumb').src = resolveAppUrl(v.thumbnail || ('/api/thumb/' + v.id + '.jpg'));
-        audioEl.src = resolveAppUrl(v.audioStreams[0].url);
+        var rawAudPath = v.audioStreams[0].url;
+        var primaryAudUrl = resolveMediaUrl(rawAudPath, v, false);
+        var fallbackAudUrl = resolveMediaUrl(rawAudPath, v, true);
+        var audFallbackTried = false;
+        audioEl.src = primaryAudUrl;
         var onAudioLoaded = function() {
           audioEl.removeEventListener('loadedmetadata', onAudioLoaded, false);
           if (resumeSec > 1 && !v.isLive) {
             try { audioEl.currentTime = resumeSec; } catch (e) {}
           }
-          try { audioEl.playbackRate = speed; } catch (e2) {}
-          var p = audioEl.play();
-          if (p && p.catch) p.catch(function() {});
+          if (!isLegacyDevice || speed !== 1.0) {
+            try { audioEl.playbackRate = speed; } catch (e2) {}
+          }
+          try {
+            var p = audioEl.play();
+            if (p && p.catch) p.catch(function() {});
+          } catch (e4) {}
+        };
+        var onAudioErr = function() {
+          audioEl.removeEventListener('error', onAudioErr, false);
+          if (!audFallbackTried && fallbackAudUrl && fallbackAudUrl !== primaryAudUrl) {
+            audFallbackTried = true;
+            audioEl.src = fallbackAudUrl;
+            audioEl.load();
+            try { audioEl.play(); } catch (e5) {}
+          }
         };
         audioEl.addEventListener('loadedmetadata', onAudioLoaded, false);
+        audioEl.addEventListener('error', onAudioErr, false);
         audioEl.load();
         try { audioEl.play(); } catch (e3) {}
         return;
@@ -1900,18 +1958,21 @@
       showEl('stageLoading', true);
       getEl('stageLoadingText').innerHTML = '스트림 연결 중...';
 
-      // Mode B: Progressive MP4 (Direct hardware MP4 for iPad 1st Gen & Legacy / Fallback)
+      // Mode B: Progressive MP4 (Direct hardware MP4 for iPad 1st Gen & iPad mini 1 / Fallback)
       if (mode === 'mp4' || (!v.hlsUrl && v.mp4Streams && v.mp4Streams.length > 0)) {
         if (v.mp4Streams && v.mp4Streams.length > 0) {
-          playDirectVideoUrl(resolveAppUrl(v.mp4Streams[0].url), resumeSec, speed, v.isLive);
+          var rawMp4 = v.mp4Streams[0].url;
+          playDirectVideoUrl(resolveMediaUrl(rawMp4, v, false), resumeSec, speed, v.isLive, resolveMediaUrl(rawMp4, v, true));
           return;
         }
       }
 
       // Mode C: HLS Stream (Auto or Specific Resolution e.g. 720, 1080)
       if (v.hlsUrl) {
-        var hlsTarget = resolveAppUrl(v.hlsUrl) + '?res=' + encodeURIComponent(mode === 'auto' ? 'auto' : mode);
-        playHlsStream(hlsTarget, resumeSec, speed, v);
+        var rawHls = v.hlsUrl + '?res=' + encodeURIComponent(mode === 'auto' ? 'auto' : mode);
+        var hlsTarget = resolveMediaUrl(rawHls, v, false);
+        var hlsFallback = resolveMediaUrl(rawHls, v, true);
+        playHlsStream(hlsTarget, resumeSec, speed, v, hlsFallback);
         return;
       }
 
@@ -1919,34 +1980,116 @@
       showToast('사용 가능한 스트림이 없습니다.');
     }
 
-    function playDirectVideoUrl(url, resumeSec, speed, isLive) {
-      videoEl.src = url;
+    function playDirectVideoUrl(url, resumeSec, speed, isLive, fallbackUrl) {
       var done = false;
+      var triedFallback = false;
+
+      var cleanupListeners = function() {
+        videoEl.removeEventListener('loadedmetadata', finishLoad, false);
+        videoEl.removeEventListener('loadeddata', finishLoad, false);
+        videoEl.removeEventListener('canplay', finishLoad, false);
+        videoEl.removeEventListener('playing', finishLoad, false);
+        videoEl.removeEventListener('timeupdate', onFirstTick, false);
+        videoEl.removeEventListener('error', onVideoError, false);
+        if (loadGuardTimer) {
+          clearTimeout(loadGuardTimer);
+          loadGuardTimer = null;
+        }
+      };
+
+      var onFirstTick = function() {
+        if (videoEl.currentTime > 0) {
+          finishLoad();
+        }
+      };
+
       var finishLoad = function() {
         if (done) return;
         done = true;
+        cleanupListeners();
         showEl('stageLoading', false);
-        videoEl.removeEventListener('loadedmetadata', finishLoad, false);
-        videoEl.removeEventListener('canplay', finishLoad, false);
         if (resumeSec > 1 && !isLive) {
           try { videoEl.currentTime = resumeSec; } catch (e) {}
         }
-        try { videoEl.playbackRate = speed; } catch (e2) {}
+        if (!isLegacyDevice || speed !== 1.0) {
+          try { videoEl.playbackRate = speed; } catch (e2) {}
+        }
         try {
           var p = videoEl.play();
           if (p && p.catch) p.catch(function() {});
         } catch (e3) {}
       };
+
+      var onVideoError = function() {
+        if (done) return;
+        if (!triedFallback && fallbackUrl && fallbackUrl !== url) {
+          triedFallback = true;
+          url = fallbackUrl;
+          videoEl.src = fallbackUrl;
+          videoEl.load();
+          try { videoEl.play(); } catch (e5) {}
+          return;
+        }
+        // If HLS failed on iOS and MP4 exists, automatically fall back to MP4!
+        if (state.currentVideo && state.playMode !== 'mp4' && state.currentVideo.mp4Streams && state.currentVideo.mp4Streams.length > 0) {
+          done = true;
+          cleanupListeners();
+          showToast('호환 MP4 스트림으로 자동 전환합니다.');
+          selectStreamMode('mp4');
+          return;
+        }
+        done = true;
+        cleanupListeners();
+        showEl('stageLoading', false);
+        if (window.location.protocol === 'https:' && isLegacyDevice) {
+          showToast('iOS 인증서 제한 시 내부망 http://192.168.0.23:8088 로 접속해 주세요.');
+        } else {
+          showToast('재생 준비 완료 — 화면의 ▶ 버튼을 눌러 재생하세요.');
+        }
+      };
+
       videoEl.addEventListener('loadedmetadata', finishLoad, false);
+      videoEl.addEventListener('loadeddata', finishLoad, false);
       videoEl.addEventListener('canplay', finishLoad, false);
+      videoEl.addEventListener('playing', finishLoad, false);
+      videoEl.addEventListener('timeupdate', onFirstTick, false);
+      videoEl.addEventListener('error', onVideoError, false);
+
+      videoEl.src = url;
       videoEl.load();
-      try { videoEl.play(); } catch (e4) {}
+      try {
+        var playRet = videoEl.play();
+        if (playRet && playRet.catch) playRet.catch(function() {});
+      } catch (e4) {}
+
+      // Safety guard for iPad mini 1 (iOS 9) Safari:
+      // Mobile Safari ignores load() across async XHR until user taps native ▶ button,
+      // which previously left "스트림 연결 중..." stuck forever over the player!
+      loadGuardTimer = setTimeout(function() {
+        if (done) return;
+        if (!triedFallback && fallbackUrl && fallbackUrl !== url && videoEl.readyState === 0) {
+          triedFallback = true;
+          url = fallbackUrl;
+          videoEl.src = fallbackUrl;
+          videoEl.load();
+          try { videoEl.play(); } catch (e6) {}
+          loadGuardTimer = setTimeout(function() {
+            if (!done) {
+              done = true;
+              cleanupListeners();
+              showEl('stageLoading', false);
+            }
+          }, 3500);
+          return;
+        }
+        showEl('stageLoading', false);
+      }, isLegacyDevice ? 2800 : 6000);
     }
 
-    function playHlsStream(hlsUrl, resumeSec, speed, v) {
+    function playHlsStream(hlsUrl, resumeSec, speed, v, fallbackUrl) {
       // 1. Native HLS on iOS / iPadOS / macOS Safari
       if (isIOS || (videoEl.canPlayType && videoEl.canPlayType('application/vnd.apple.mpegurl') && !window.MediaSource)) {
-        playDirectVideoUrl(hlsUrl, resumeSec, speed, v.isLive);
+        playDirectVideoUrl(hlsUrl, resumeSec, speed, v.isLive, fallbackUrl);
         return;
       }
 

@@ -30,6 +30,7 @@ import xml.etree.ElementTree as ET
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("PORT", "8088"))
+LAN_HOST = os.environ.get("LAN_HOST", "192.168.0.23")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -1145,6 +1146,13 @@ def extract_video_details(video_id, force=False):
         except Exception:
             pass
 
+    # Retry ANDROID once if transient timeout or empty formats occurred (essential 360p MP4 for iPad mini 1 / iPad 1)
+    if not and_data or not and_data.get("streamingData", {}).get("formats"):
+        try:
+            and_data, and_cpn = fetch_android_player(video_id)
+        except Exception:
+            pass
+
     primary_player = vis_data if (vis_data and vis_data.get("playabilityStatus", {}).get("status") == "OK") else and_data
     if not primary_player or primary_player.get("playabilityStatus", {}).get("status") != "OK":
         ps = (vis_data or and_data or {}).get("playabilityStatus", {})
@@ -1352,7 +1360,9 @@ def extract_video_details(video_id, force=False):
         "isBookmarked": bool(db_query("SELECT 1 FROM bookmarks WHERE video_id = ?", (video_id,))),
     }
 
-    VIDEO_CACHE.set(video_id, result)
+    # Cache shorter if progressive MP4 was unavailable (e.g. live stream or transient throttle)
+    cache_ttl = 1800 if (uniq_mp4 or is_live) else 60
+    VIDEO_CACHE.set(video_id, result, ttl=cache_ttl)
     return result
 
 
@@ -1493,7 +1503,7 @@ class DDipeHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_text(self, text, content_type="text/plain; charset=utf-8", status=200, cache="no-store"):
+    def send_text(self, text, content_type="text/plain; charset=utf-8", status=200, cache="no-store", head_only=False):
         body = text.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -1501,7 +1511,8 @@ class DDipeHandler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Cache-Control", cache)
         self.end_headers()
-        self.wfile.write(body)
+        if not head_only:
+            self.wfile.write(body)
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -1563,7 +1574,7 @@ class DDipeHandler(SimpleHTTPRequestHandler):
         except Exception:
             self.send_error(404)
 
-    def handle_stream_proxy(self, tok, default_mime="video/mp4", download=False, ext="mp4", buffer_small=False):
+    def handle_stream_proxy(self, tok, default_mime="video/mp4", download=False, ext="mp4", buffer_small=False, head_only=False):
         info = STREAM_TOKENS.get(tok)
         if not info:
             self.send_error(404, "Stream token expired")
@@ -1577,6 +1588,9 @@ class DDipeHandler(SimpleHTTPRequestHandler):
         client_range = self.headers.get("Range")
         if client_range:
             hdrs["Range"] = client_range
+        elif head_only:
+            # Fetch minimal byte range from upstream to inspect exact size/type without downloading body
+            hdrs["Range"] = "bytes=0-0"
 
         try:
             req = urllib.request.Request(upstream_url, headers=hdrs)
@@ -1590,11 +1604,18 @@ class DDipeHandler(SimpleHTTPRequestHandler):
                 else:
                     out_ctype = up_ctype
 
+                if head_only and not client_range and crange and "/" in crange:
+                    total_sz = crange.split("/")[-1].strip()
+                    if total_sz.isdigit():
+                        status = 200
+                        clen = total_sz
+                        crange = None
+
                 # Under HTTP/1.1 without Content-Length (e.g., YouTube HLS .ts segments),
                 # Python's BaseHTTPRequestHandler keeps the TCP socket open after streaming,
                 # causing reverse proxies (Tailscale Funnel) and browsers to hang waiting for EOF!
                 buffered_body = None
-                if not clen and buffer_small:
+                if not head_only and not clen and buffer_small:
                     buffered_body = up.read()
                     clen = str(len(buffered_body))
 
@@ -1617,6 +1638,8 @@ class DDipeHandler(SimpleHTTPRequestHandler):
                         "attachment; filename=\"ddipe.%s\"; filename*=UTF-8''%s" % (ext, encoded_fn),
                     )
                 self.end_headers()
+                if head_only:
+                    return
                 if buffered_body is not None:
                     self.wfile.write(buffered_body)
                 else:
@@ -1645,18 +1668,70 @@ class DDipeHandler(SimpleHTTPRequestHandler):
             self.path = self.path[6:] or "/"
 
     def do_HEAD(self):
-        self._normalize_subpath()
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path in ("/", "/index.html"):
-            idx_path = os.path.join(PUBLIC_DIR, "index.html")
-            body_len = os.path.getsize(idx_path)
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(body_len))
-            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-            self.end_headers()
-            return
-        return super().do_HEAD()
+        try:
+            self._normalize_subpath()
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+            qs = urllib.parse.parse_qs(parsed.query)
+
+            if path in ("/", "/index.html"):
+                idx_path = os.path.join(PUBLIC_DIR, "index.html")
+                body_len = os.path.getsize(idx_path)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(body_len))
+                self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                self.end_headers()
+                return
+
+            if path.startswith("/api/proxy/media/"):
+                tok = path.split("/api/proxy/media/", 1)[1].split(".")[0]
+                dl = qs.get("download", ["0"])[0] == "1"
+                return self.handle_stream_proxy(tok, "video/mp4", download=dl, ext="mp4", head_only=True)
+
+            if path.startswith("/api/proxy/audio/"):
+                tok = path.split("/api/proxy/audio/", 1)[1].split(".")[0]
+                dl = qs.get("download", ["0"])[0] == "1"
+                return self.handle_stream_proxy(tok, "audio/mp4", download=dl, ext="m4a", head_only=True)
+
+            if path.startswith("/api/hls/") and path.endswith("/master.m3u8"):
+                vid = urllib.parse.unquote(path[len("/api/hls/") : -len("/master.m3u8")])
+                res = qs.get("res", ["auto"])[0]
+                m3u8 = build_rewritten_master_m3u8(vid, target_res=res)
+                if not m3u8:
+                    return self.send_error(404, "HLS manifest unavailable")
+                body = m3u8.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/vnd.apple.mpegurl")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+
+            if path.startswith("/api/hls/playlist/"):
+                tok = path.split("/api/hls/playlist/", 1)[1].split(".")[0]
+                m3u8 = build_rewritten_media_m3u8(tok)
+                if not m3u8:
+                    return self.send_error(404, "Playlist expired")
+                body = m3u8.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/vnd.apple.mpegurl")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+
+            if path.startswith("/api/hls/seg/"):
+                tok = path.split("/api/hls/seg/", 1)[1].split(".")[0]
+                return self.handle_stream_proxy(tok, "video/mp2t", ext="ts", head_only=True)
+
+            return super().do_HEAD()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception:
+            pass
 
     def do_GET(self):
         try:
@@ -1752,7 +1827,8 @@ class DDipeHandler(SimpleHTTPRequestHandler):
                 force = qs.get("refresh", ["0"])[0] == "1"
                 if not vid:
                     return self.send_json({"error": "Missing video id"}, status=400)
-                data = extract_video_details(vid, force=force)
+                data = dict(extract_video_details(vid, force=force))
+                data["lanHttpOrigin"] = "http://%s:%d" % (LAN_HOST, PORT)
                 # Record in watch history automatically
                 db_query(
                     """INSERT OR REPLACE INTO watch_history
